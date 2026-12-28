@@ -855,9 +855,13 @@
           <div class="panel-title">Grafik &amp; Rekomendasi Strategi Multi-TF</div>
           <div class="toggles">
             <label class="toggle-lbl"><input type="checkbox" id="chkFVG" checked /> FVG</label>
-            <label class="toggle-lbl"><input type="checkbox" id="chkOB" checked /> Order Block</label>
-            <label class="toggle-lbl"><input type="checkbox" id="chkBOS" checked /> BOS (Body)</label>
+            <label class="toggle-lbl"><input type="checkbox" id="chkOB" checked /> OB</label>
+            <label class="toggle-lbl"><input type="checkbox" id="chkBOS" checked /> BOS</label>
             <label class="toggle-lbl"><input type="checkbox" id="chkLevels" checked /> Entry/SL/TP</label>
+            <label class="toggle-lbl"><input type="checkbox" id="chkSMA" checked /> SMA 21/34/55/200</label>
+            <label class="toggle-lbl"><input type="checkbox" id="chkFibFans" /> FibFans</label>
+            <label class="toggle-lbl"><input type="checkbox" id="chkPD" /> Prem/Disc</label>
+            <label class="toggle-lbl"><input type="checkbox" id="chkVM" checked /> VM+/-</label>
           </div>
         </div>
         <div class="detail-body" id="detailBody">
@@ -1104,6 +1108,12 @@
         chkOB: document.getElementById('chkOB'),
         chkBOS: document.getElementById('chkBOS'),
         chkLevels: document.getElementById('chkLevels'),
+        chkSMA: document.getElementById('chkSMA'),
+        chkFibFans: document.getElementById('chkFibFans'),
+        chkPD: document.getElementById('chkPD'),
+        chkVM: document.getElementById('chkVM'),
+        btnExpandChart: document.getElementById('btnExpandChart'),
+        btnClearManual: document.getElementById('btnClearManual'),
         canvas: document.getElementById('priceChart'),
         tooltip: document.getElementById('chartTooltip')
       };
@@ -1873,6 +1883,50 @@
           ctx.fillText(fmtPrice(p), W - padR + 5, y + 3);
         }
 
+        // Premium / Discount Zone (from visible swing range)
+        if (DOM.chkPD && DOM.chkPD.checked) {
+          const pdTop = Math.max(...candles.map(c => c.h));
+          const pdBot = Math.min(...candles.map(c => c.l));
+          const eq = (pdTop + pdBot) / 2;
+          ctx.fillStyle = 'rgba(255, 77, 106, 0.05)';
+          ctx.fillRect(padL, yOf(pdTop), plotW, Math.max(0, yOf(eq) - yOf(pdTop)));
+          ctx.fillStyle = 'rgba(0, 200, 150, 0.05)';
+          ctx.fillRect(padL, yOf(eq), plotW, Math.max(0, yOf(pdBot) - yOf(eq)));
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(139, 155, 180, 0.5)';
+          ctx.beginPath(); ctx.moveTo(padL, yOf(eq)); ctx.lineTo(W - padR, yOf(eq)); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = 'rgba(139, 155, 180, 0.8)';
+          ctx.fillText('EQ 0.5', padL + 4, yOf(eq) - 3);
+        }
+
+        // FibFans (0.618, 1.0, 1.618 rays from prior swing high/low)
+        if (DOM.chkFibFans && DOM.chkFibFans.checked && n > 15) {
+          const anchorIdx = Math.floor(n * 0.25);
+          const sub = candles.slice(0, anchorIdx + 10);
+          let lowI = 0, highI = 0;
+          sub.forEach((c, idx) => { if (c.l < sub[lowI].l) lowI = idx; if (c.h > sub[highI].h) highI = idx; });
+          const baseLow = candles[lowI].l, baseHigh = candles[highI].h;
+          const rng = Math.max(1e-9, baseHigh - baseLow);
+          const ratios = [[0.618, 'rgba(0,150,136,0.75)'], [1.0, 'rgba(139,155,180,0.65)'], [1.618, 'rgba(59,130,246,0.75)']];
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ratios.forEach(([r, col]) => {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(xOf(lowI), yOf(baseLow));
+            ctx.lineTo(W - padR, yOf(baseLow + rng * r));
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(xOf(highI), yOf(baseHigh));
+            ctx.lineTo(W - padR, yOf(baseHigh - rng * r));
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
         // Order Block Zone
         if (DOM.chkOB.checked && tfData.ob) {
           const ob = tfData.ob;
@@ -1971,6 +2025,75 @@
           drawLvl(token.sl, 'SL', '#ff4d6a');
           drawLvl(token.tp1, 'TP1', '#00c896');
           drawLvl(token.tp2, 'TP2', '#f5b942');
+        }
+
+        // SMA 21 / 55 / 200
+        if (DOM.chkSMA && DOM.chkSMA.checked) {
+          const drawSMA = (len, col) => {
+            if (n < len) return;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            let started = false;
+            for (let i = len - 1; i < n; i++) {
+              let s = 0;
+              for (let j = i - len + 1; j <= i; j++) s += candles[j].c;
+              const avg = s / len;
+              const x = xOf(i), y = yOf(avg);
+              if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          };
+          drawSMA(21, '#00bcd4');
+          drawSMA(55, '#ff9800');
+          drawSMA(200, '#e91e63');
+        }
+
+        // Volume Momentum markers (VM+ / VM-)
+        if (DOM.chkVM && DOM.chkVM.checked && n > 20) {
+          for (let i = 20; i < n; i++) {
+            let vSum = 0;
+            for (let j = i - 20; j < i; j++) vSum += candles[j].v;
+            const vAvg = vSum / 20;
+            const c = candles[i];
+            if (vAvg > 0 && c.v >= vAvg * 1.5 && i >= 5) {
+              const roc = c.c - candles[i - 5].c;
+              const x = xOf(i);
+              if (c.c > c.o && roc > 0) {
+                ctx.fillStyle = '#00e676';
+                ctx.font = 'bold 9px sans-serif';
+                ctx.fillText('▲', x - 3.5, yOf(c.l) + 11);
+              } else if (c.c < c.o && roc < 0) {
+                ctx.fillStyle = '#ff5252';
+                ctx.font = 'bold 9px sans-serif';
+                ctx.fillText('▼', x - 3.5, yOf(c.h) - 4);
+              }
+            }
+          }
+          ctx.font = '10px ui-monospace, SFMono-Regular, monospace';
+        }
+
+        // Manual click price line (for custom SL/TP inspection)
+        if (state.manualLinePrice != null && state.manualLinePrice >= minP && state.manualLinePrice <= maxP) {
+          const y = yOf(state.manualLinePrice);
+          const pctDiff = ((state.manualLinePrice - candles[n - 1].c) / candles[n - 1].c) * 100;
+          ctx.save();
+          ctx.setLineDash([6, 3]);
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(W - padR, y);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = '#c084fc';
+          ctx.fillRect(W - padR + 2, y - 8, 68, 16);
+          ctx.fillStyle = '#0a0d13';
+          ctx.font = 'bold 9.5px ui-monospace, monospace';
+          ctx.fillText(`${pctDiff >= 0 ? '+' : ''}${pctDiff.toFixed(2)}%`, W - padR + 6, y + 3);
+          ctx.fillStyle = '#c084fc';
+          ctx.fillText(`MANUAL ${fmtPrice(state.manualLinePrice)} (${pctDiff >= 0 ? '+' : ''}${pctDiff.toFixed(2)}%)`, padL + 6, y - 5);
+          ctx.font = '10px ui-monospace, SFMono-Regular, monospace';
         }
 
         // Hover crosshair
@@ -2263,11 +2386,42 @@
         });
       });
 
-      [DOM.chkFVG, DOM.chkOB, DOM.chkBOS, DOM.chkLevels].forEach(chk => {
+      [DOM.chkFVG, DOM.chkOB, DOM.chkBOS, DOM.chkLevels, DOM.chkSMA, DOM.chkFibFans, DOM.chkPD, DOM.chkVM].forEach(chk => {
+        if (!chk) return;
         chk.addEventListener('change', () => {
           const token = state.allTokens.find(t => t.symbol === state.selectedSymbol);
           if (token) drawChart(token, state.selectedTF);
         });
+      });
+
+      // Expand / Fullscreen chart
+      DOM.btnExpandChart.addEventListener('click', () => {
+        const box = DOM.canvas.closest('.chart-box');
+        const isExp = box.classList.toggle('expanded');
+        DOM.btnExpandChart.innerHTML = isExp ? '&#x2715; Perkecil' : '&#x26F6; Perbesar';
+        setTimeout(() => {
+          const token = state.allTokens.find(t => t.symbol === state.selectedSymbol);
+          if (token) drawChart(token, state.selectedTF);
+        }, 50);
+      });
+
+      // Click anywhere on chart to place a manual SL/TP reference line
+      DOM.canvas.addEventListener('click', e => {
+        if (!chartMeta) return;
+        const rect = DOM.canvas.getBoundingClientRect();
+        const y = e.clientY - rect.top;
+        if (y < chartMeta.padT || y > chartMeta.padT + chartMeta.plotH) return;
+        const ratio = 1 - (y - chartMeta.padT) / chartMeta.plotH;
+        state.manualLinePrice = chartMeta.minP + ratio * (chartMeta.maxP - chartMeta.minP);
+        DOM.btnClearManual.style.display = 'inline-flex';
+        drawChart(chartMeta.token, chartMeta.tf);
+      });
+
+      DOM.btnClearManual.addEventListener('click', () => {
+        state.manualLinePrice = null;
+        DOM.btnClearManual.style.display = 'none';
+        const token = state.allTokens.find(t => t.symbol === state.selectedSymbol);
+        if (token) drawChart(token, state.selectedTF);
       });
 
       DOM.canvas.addEventListener('mousemove', e => {
@@ -2291,13 +2445,17 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70f16709ed57b39',t:'MTc5ODQ0NTQxNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70f16709ed57b39',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a710f8275d71008f',t:'MTc5ODQ2NTE0OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a710f8275d71008f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
  });
 
       // Auto-scan live market data directly from OKX/Gate.io
       runScan();
     })();
+  </script>
+</body>
+</html>
+);
   </script>
 </body>
 </html>
