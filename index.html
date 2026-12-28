@@ -874,12 +874,9 @@
             <label class="toggle-lbl"><input type="checkbox" id="chkSMA" checked /> SMA 21/34/55/200</label>
             <label class="toggle-lbl"><input type="checkbox" id="chkFibFans" /> FibFans</label>
             <label class="toggle-lbl"><input type="checkbox" id="chkPD" /> Prem/Disc</label>
-            <label class="toggle-lbl"><input type="checkbox" id="chkVM" checked /> VM+/-</label>
-          </div>
-        </div>
-        <div class="detail-body" id="detailBody">
-          <div class="coin-hero">
-            <div class="coin-hero-left">
+            <label class="toggle-lbl"><input type="checkbox"/34/55/200</label>
+            <label class="toggle-lbl"><input type="checkbox" id="chkFibFans" /> FibFans</label>
+            <label class="toggle-lbl"><input ty   <div class="coin-hero-left">
               <h2 id="detSymbol">—</h2>
               <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;" id="detBadges"></div>
             </div>
@@ -943,6 +940,13 @@
                 <div class="note">Area close institusi</div>
               </div>
               <div class="level-box">
+                <div class="lbl">TP2 / Variable R:R</div>
+                <div class="val" id="detTP2" style="color:var(--amber);">—</div>
+                <div class="note" id="detRR">R:R: —</div>
+              </div>
+            </div>
+
+            <div class=">
                 <div class="lbl">TP2 / Variable R:R</div>
                 <div class="val" id="detTP2" style="color:var(--amber);">—</div>
                 <div class="note" id="detRR">R:R: —</div>
@@ -1021,16 +1025,7 @@
             </div>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-header">
-        <div class="panel-title">Metodologi Analisis ZAZAN mugi Halal</div>
-      </div>
-      <div class="guide-grid">
-        <div class="guide-card">
-          <h4>1. Body Close Confirmation</h4>
+      </divtion</h4>
           <p>Struktur pasar hanya divalidasi oleh penutupan <strong>body candle</strong>, bukan sekadar sumbu (wick), sehingga meminimalkan sinyal palsu (false breakout).</p>
         </div>
         <div class="guide-card">
@@ -1068,6 +1063,7 @@
       const DOM = {
         exchangeSelect: document.getElementById('exchangeSelect'),
         presetSelect: document.getElementById('presetSelect'),
+        scanLimitSelect: document.getElementById('scanLimitSelect'),
         btnScan: document.getElementById('btnScan'),
         btnRefreshFiltered: document.getElementById('btnRefreshFiltered'),
         btnRefreshChart: document.getElementById('btnRefreshChart'),
@@ -2485,7 +2481,24 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a713df815c3d9d72',t:'MTc5ODQ5NTU5NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a713df815c3d9d72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71424d47eb92ce1',t:'MTc5ODQ5ODQzNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71424d47eb92ce1',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
+ });
+
+      // Auto-scan live market data directly from OKX/Gate.io
+      runScan();
+    })();
+  </script>
+</body>
+</html>
+);
+  </script>
+</body>
+</html>
+can();
+    })();
+  </script>
+</body>
 </html>
  });
 
