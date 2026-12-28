@@ -1948,11 +1948,34 @@
         }
       }
 
-      function runBacktestOnSelected() {
+      async function runBacktestOnSelected() {
         const token = state.allTokens.find(t => t.symbol === state.selectedSymbol);
-        if (!token) return;
+        if (!token) {
+          DOM.btSub.textContent = 'Belum ada token dipilih';
+          DOM.btBody.innerHTML = `<tr><td colspan="7" style="color:var(--amber);text-align:center;">Pilih salah satu token dari tabel kiri terlebih dahulu (pastikan Scan 50 Token sudah selesai).</td></tr>`;
+          return;
+        }
         const tf = state.selectedTF;
-        const candles = token.mtf[tf]?.candles || [];
+        const source = DOM.exchangeSelect.value;
+        DOM.btnRunBacktest.disabled = true;
+        DOM.btSub.textContent = `Mengambil 300 candle historis ${token.symbol.replace('-', '/')} (${tf})...`;
+        DOM.btBody.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted);text-align:center;">Memuat data historis...</td></tr>`;
+
+        let candles = [];
+        try {
+          if (source === 'okx') {
+            candles = await fetchOKXCandles(token.symbol, tf, 300);
+          } else {
+            const pair = token.rawPair || token.symbol.replace('-', '_');
+            const gateTf = tf.toLowerCase();
+            candles = await fetchGateCandles(pair, gateTf, 300);
+          }
+        } catch (err) {
+          candles = token.mtf[tf]?.candles || [];
+        } finally {
+          DOM.btnRunBacktest.disabled = false;
+        }
+
         if (candles.length < 32) {
           DOM.btBody.innerHTML = `<tr><td colspan="7" style="color:var(--text-dim);text-align:center;">Data candle ${tf} tidak cukup untuk backtest.</td></tr>`;
           return;
@@ -2085,5 +2108,5 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70deb7b3ffffd07',t:'MTc5ODQzMzE3MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70deb7b3ffffd07',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70dfc518f57fd8c',t:'MTc5ODQzMzg2MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70dfc518f57fd8c',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
