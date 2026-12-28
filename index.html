@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zazan — Multi-TF Smart Money Screener</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-elev: #121722;
+      --bg-card: #161c2a;
+      --bg-hover: #1d2538;
+      --border: #242e45;
+      --text: #e6ecf5;
+      --text-muted: #8b9bb4;
+      --text-dim: #5e6e88;
+      --green: #00c896;
+      --green-bg: rgba(0, 200, 150, 0.12);
+      --red: #ff4d6a;
+      --red-bg: rgba(255, 77, 106, 0.12);
+      --amber: #f5b942;
+      --amber-bg: rgba(245, 185, 66, 0.12);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.14);
+      --purple: #8b5cf6;
+      --purple-bg: rgba(139, 92, 246, 0.14);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: var(--font);
+      background: radial-gradient(1200px 600px at 10% -10%, #142038 0%, var(--bg) 55%);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 14, 20, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .topbar-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #00c896, #3b82f6);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #081018;
+      font-size: 15px;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      line-height: 1.2;
+    }
+    .brand p {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text-muted);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+    .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.demo { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: #354466;
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #00c896, #059e78);
+      border-color: #00c896;
+      color: #061310;
+      font-weight: 700;
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      background: linear-gradient(135deg, #00d9a3, #05b085);
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+    .btn-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-tab.active {
+      background: var(--blue-bg);
+      border-color: rgba(59, 130, 246, 0.4);
+      color: #7bb0ff;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      display: none;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+    }
+    .progress-wrap.show { display: block; }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: #1b2232;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #00c896);
+      transition: width 0.2s ease;
+    }
+
+    /* Notice Banner */
+    .notice {
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #bfd7ff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .notice.warn {
+      background: rgba(245, 185, 66, 0.08);
+      border-color: rgba(245, 185, 66, 0.3);
+      color: #ffd982;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 768px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    }
+    @media (min-width: 1200px) {
+      .kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    .kpi-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 700;
+      font-family: var(--mono);
+      letter-spacing: -0.5px;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* Filter Bar */
+    .filters {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 768px) {
+      .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1200px) {
+      .filters { grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr 1fr; align-items: end; }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .input, .select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      outline: none;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--blue);
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 1120px) {
+      .workspace {
+        grid-template-columns: minmax(430px, 1.05fr) minmax(560px, 1.35fr);
+        align-items: start;
+      }
+    }
+
+    .panel {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .panel-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Screener Table */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 700px;
+      overflow-y: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+      font-size: 12px;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #0f1420;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { color: var(--text); }
+    tbody tr {
+      border-bottom: 1px solid rgba(36, 46, 69, 0.55);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    tbody tr:hover { background: var(--bg-hover); }
+    tbody tr.selected {
+      background: rgba(59, 130, 246, 0.14);
+      box-shadow: inset 3px 0 0 var(--blue);
+    }
+    tbody td {
+      padding: 9px 10px;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .mono { font-family: var(--mono); }
+    .coin-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .coin-sym {
+      font-weight: 700;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .coin-vol {
+      font-size: 10px;
+      color: var(--text-dim);
+      font-family: var(--mono);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      letter-spacing: 0.2px;
+    }
+    .badge-green { background: var(--green-bg); color: var(--green); border: 1px solid rgba(0, 200, 150, 0.28); }
+    .badge-red { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255, 77, 106, 0.28); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245, 185, 66, 0.28); }
+    .badge-blue { background: var(--blue-bg); color: #7bb0ff; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .badge-purple { background: var(--purple-bg); color: #b79eff; border: 1px solid rgba(139, 92, 246, 0.3); }
+    .badge-muted { background: #1a2130; color: var(--text-muted); border: 1px solid var(--border); }
+
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+
+    /* Right Detail Area */
+    .detail-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .coin-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .coin-hero-left h2 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .coin-hero-price {
+      text-align: right;
+    }
+    .price-big {
+      font-size: 20px;
+      font-weight: 800;
+      font-family: var(--mono);
+    }
+    .price-chg {
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+
+    /* Chart Box */
+    .chart-box {
+      background: #0a0d13;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      position: relative;
+    }
+    .chart-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .tf-group {
+      display: inline-flex;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .chart-canvas-wrap {
+      width: 100%;
+      height: 360px;
+      position: relative;
+    }
+    @media (max-width: 640px) {
+      .chart-canvas-wrap { height: 280px; }
+    }
+    canvas#priceChart {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .chart-tooltip {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      pointer-events: none;
+      background: rgba(11, 14, 20, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 10.5px;
+      font-family: var(--mono);
+      color: var(--text);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Recommendation Card */
+    .rec-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .rec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .rec-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 640px) {
+      .levels-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .level-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+    }
+    .level-box .lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      margin-bottom: 2px;
+    }
+    .level-box .val {
+      font-size: 13px;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+    .level-box .note {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .checklist {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    @media (min-width: 640px) {
+      .checklist { grid-template-columns: 1fr 1fr; }
+    }
+    .chk-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      font-size: 12px;
+      background: rgba(11, 14, 20, 0.55);
+      border: 1px solid rgba(36, 46, 69, 0.7);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+    .chk-icon { font-weight: 800; flex-shrink: 0; }
+
+    /* Multi-TF Table */
+    .mtf-table {
+      width: 100%;
+      min-width: 520px;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .mtf-table th, .mtf-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid rgba(36, 46, 69, 0.6);
+      text-align: left;
+    }
+    .mtf-table th {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      background: rgba(11, 14, 20, 0.6);
+    }
+
+    /* Strategy Guide Footer */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding: 14px;
+    }
+    @media (min-width: 768px) {
+      .guide-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .guide-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      font-size: 12px;
+    }
+    .guide-card h4 {
+      font-size: 12px;
+      color: #7bb0ff;
+      margin-bottom: 4px;
+    }
+    .guide-card p { color: var(--text-muted); font-size: 11.5px; }
+
+    .disclaimer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-dim);
+      padding: 6px 12px 24px;
+    }
+
+    /* Toggle switches */
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .toggle-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .score-bar {
+      width: 48px;
+      height: 5px;
+      border-radius: 999px;
+      background: #1d2538;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-left: 4px;
+    }
+    .score-bar > span {
+      display: block;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">Z</div>
+        <div>
+          <h1>Zazan</h1>
+          <p>Multi-TF Screener · BOS (Body Close) · FVG · Order Block · TP at Body</p>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="status-pill" id="dataSourcePill">
+          <span class="dot demo" id="statusDot"></span>
+          <span id="statusText">Siap memindai OKX</span>
+        </span>
+        <select class="select" id="exchangeSelect" style="width:auto;" aria-label="Sumber data">
+          <option value="okx">OKX Spot API (50 Token)</option>
+          <option value="gate">Gate.io Spot API (50 Token)</option>
+        </select>
+        <button class="btn btn-primary" id="btnScan">
+          <span>&#9654;</span> Scan 50 Token
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="notice warn" id="modeNotice" style="display:none;"></div>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-top">
+        <span id="progressLabel">Memuat ticker &amp; filter likuiditas...</span>
+        <span class="mono" id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Token Ter-scan</div>
+        <div class="kpi-val" id="kpiTotal">0</div>
+        <div class="kpi-sub">Filter top likuiditas &amp; volatilitas</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Setup Valid (Buy)</div>
+        <div class="kpi-val pos" id="kpiBuy">0</div>
+        <div class="kpi-sub">BOS Body + FVG Fresh Bullish</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Setup Valid (Sell)</div>
+        <div class="kpi-val neg" id="kpiSell">0</div>
+        <div class="kpi-sub">BOS Body + FVG Fresh Bearish</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pro-Trend / Pullback</div>
+        <div class="kpi-val" id="kpiContext" style="color:#7bb0ff;">0 / 0</div>
+        <div class="kpi-sub">Selaras HTF vs Koreksi</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Avg Skor Strategi</div>
+        <div class="kpi-val" id="kpiScore" style="color:var(--amber);">0</div>
+        <div class="kpi-sub">Skala 0–100 (Makin ketat makin valid)</div>
+      </div>
+    </section>
+
+    <section class="filters">
+      <div class="field">
+        <label for="searchInput">Cari Token</label>
+        <input id="searchInput" class="input" type="text" placeholder="Contoh: BTC, ETH, SOL..." />
+      </div>
+      <div class="field">
+        <label for="minVolInput">Min. Volume 24j (USD)</label>
+        <select id="minVolInput" class="select">
+          <option value="0">Semua</option>
+          <option value="5000000">$5M+</option>
+          <option value="20000000" selected>$20M+</option>
+          <option value="50000000">$50M+</option>
+          <option value="100000000">$100M+</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="minMoveInput">Min. Gerak Harian (%)</label>
+        <select id="minMoveInput" class="select">
+          <option value="0">Semua</option>
+          <option value="1.5" selected>≥ 1.5%</option>
+          <option value="3">≥ 3.0%</option>
+          <option value="5">≥ 5.0%</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="signalFilter">Filter Sinyal</label>
+        <select id="signalFilter" class="select">
+          <option value="ALL">Semua Sinyal</option>
+          <option value="VALID">Hanya Setup Valid</option>
+          <option value="BUY">BUY (Bullish)</option>
+          <option value="SELL">SELL (Bearish)</option>
+          <option value="WATCH">WATCH / Wait Confirmation</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="contextFilter">Konteks HTF</label>
+        <select id="contextFilter" class="select">
+          <option value="ALL">Semua Konteks</option>
+          <option value="PRO-TREND">Searah Tren (Pro-Trend)</option>
+          <option value="PULLBACK">Pullback (Counter-Trend)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sortSelect">Urutkan</label>
+        <select id="sortSelect" class="select">
+          <option value="score_desc">Skor Tertinggi</option>
+          <option value="vol_desc">Volume 24j Terbesar</option>
+          <option value="move_desc">Gerak Harian Terbesar</option>
+          <option value="rr_desc">R:R Tertinggi</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <!-- Left: Screener Table -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Hasil Screening Multi-TF (Top 50)</div>
+            <div class="panel-sub" id="tableCount">Menampilkan 0 token</div>
+          </div>
+          <span class="badge badge-muted">Klik baris untuk analisis lengkap</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-sort="symbol">Token / Vol 24j</th>
+                <th data-sort="price">Harga</th>
+                <th data-sort="changePct">24j %</th>
+                <th data-sort="signal">Sinyal</th>
+                <th data-sort="htfBias">HTF</th>
+                <th data-sort="rr">R:R</th>
+                <th data-sort="score">Skor</th>
+              </tr>
+            </thead>
+            <tbody id="screenerBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right: Chart + Recommendation -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Grafik &amp; Rekomendasi Strategi Multi-TF</div>
+          <div class="toggles">
+            <label class="toggle-lbl"><input type="checkbox" id="chkFVG" checked /> FVG</label>
+            <label class="toggle-lbl"><input type="checkbox" id="chkOB" checked /> Order Block</label>
+            <label class="toggle-lbl"><input type="checkbox" id="chkBOS" checked /> BOS (Body)</label>
+            <label class="toggle-lbl"><input type="checkbox" id="chkLevels" checked /> Entry/SL/TP</label>
+          </div>
+        </div>
+        <div class="detail-body" id="detailBody">
+          <div class="coin-hero">
+            <div class="coin-hero-left">
+              <h2 id="detSymbol">—</h2>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;" id="detBadges"></div>
+            </div>
+            <div class="coin-hero-price">
+              <div class="price-big" id="detPrice">—</div>
+              <div class="price-chg" id="detChange">—</div>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-toolbar">
+              <div class="tf-group" id="tfButtons">
+                <button class="btn-tab" data-tf="1D">1D</button>
+                <button class="btn-tab" data-tf="4H">4H</button>
+                <button class="btn-tab active" data-tf="1H">1H</button>
+                <button class="btn-tab" data-tf="15m">15m</button>
+              </div>
+              <div class="chart-legend">
+                <span class="legend-item"><span class="swatch" style="background:rgba(0,200,150,0.35);border:1px solid #00c896;"></span>FVG Bull</span>
+                <span class="legend-item"><span class="swatch" style="background:rgba(255,77,106,0.35);border:1px solid #ff4d6a;"></span>FVG Bear</span>
+                <span class="legend-item"><span class="swatch" style="background:rgba(59,130,246,0.35);border:1px solid #3b82f6;"></span>Order Block</span>
+                <span class="legend-item"><span class="swatch" style="background:#f5b942;"></span>BOS / TP Body</span>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="priceChart"></canvas>
+              <div class="chart-tooltip" id="chartTooltip">Arahkan kursor / sentuh grafik untuk melihat OHLC</div>
+            </div>
+          </div>
+
+          <div class="rec-card">
+            <div class="rec-head">
+              <div class="rec-title">Rekomendasi Trading Multi-TF</div>
+              <span class="badge badge-blue" id="detContextBadge">—</span>
+            </div>
+            <p id="detNarrative" style="font-size:12px;color:var(--text-muted);margin-bottom:10px;"></p>
+
+            <div class="levels-grid">
+              <div class="level-box">
+                <div class="lbl">Entry (LTF Confirm)</div>
+                <div class="val" id="detEntry">—</div>
+                <div class="note">Saat BOS Body + FVG</div>
+              </div>
+              <div class="level-box">
+                <div class="lbl">Stop Loss (SL)</div>
+                <div class="val neg" id="detSL">—</div>
+                <div class="note">Di luar seluruh struktur</div>
+              </div>
+              <div class="level-box">
+                <div class="lbl">TP1 (Body Terdekat)</div>
+                <div class="val pos" id="detTP1">—</div>
+                <div class="note">Area close institusi</div>
+              </div>
+              <div class="level-box">
+                <div class="lbl">TP2 / Variable R:R</div>
+                <div class="val" id="detTP2" style="color:var(--amber);">—</div>
+                <div class="note" id="detRR">R:R: —</div>
+              </div>
+            </div>
+
+            <div class="checklist" id="detChecklist"></div>
+          </div>
+
+          <div class="rec-card" style="padding:0;overflow:hidden;">
+            <div class="panel-header" style="border-bottom:1px solid var(--border);">
+              <div class="panel-title">Analisis Multi-Timeframe (Top-Down)</div>
+              <div class="panel-sub">1D → 4H → 1H → 15m</div>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="mtf-table">
+                <thead>
+                  <tr>
+                    <th>TF</th>
+                    <th>Order Flow</th>
+                    <th>BOS (Body Close)</th>
+                    <th>FVG Fresh</th>
+                    <th>Order Block</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="mtfBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Metodologi Analisis Zazan</div>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h4>1. Body Close Confirmation</h4>
+          <p>Struktur pasar hanya divalidasi oleh penutupan <strong>body candle</strong>, bukan sekadar sumbu (wick), sehingga meminimalkan sinyal palsu (false breakout).</p>
+        </div>
+        <div class="guide-card">
+          <h4>2. FVG Fresh &amp; Order Block</h4>
+          <p>Fair Value Gap (3 candle berurutan) yang sudah termitigasi otomatis diabaikan. Hanya FVG yang masih <strong>fresh</strong> yang memperkuat skor vertikalitas dan konfirmasi entry.</p>
+        </div>
+        <div class="guide-card">
+          <h4>3. SL Luar Struktur &amp; TP di Body</h4>
+          <p>Stop Loss ditempatkan di luar seluruh struktur swing terakhir. Take Profit dipasang di <strong>body</strong> area likuiditas dengan rasio Risk-to-Reward variabel sesuai konteks pasar.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="disclaimer">
+      Disclaimer: Zazan adalah alat analisis &amp; screening market berbasis price action. Bukan nasihat keuangan. Trading kripto memiliki risiko tinggi — selalu lakukan verifikasi mandiri dan kelola risiko Anda.
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      // ============================================================
+      // STATE
+      // ============================================================
+      const state = {
+        allTokens: [],
+        filteredTokens: [],
+        selectedSymbol: null,
+        selectedTF: '1H',
+        sortKey: 'score',
+        sortDir: 'desc',
+        isScanning: false,
+        mode: 'demo'
+      };
+
+      const DOM = {
+        exchangeSelect: document.getElementById('exchangeSelect'),
+        btnScan: document.getElementById('btnScan'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        modeNotice: document.getElementById('modeNotice'),
+        progressWrap: document.getElementById('progressWrap'),
+        progressLabel: document.getElementById('progressLabel'),
+        progressPct: document.getElementById('progressPct'),
+        progressFill: document.getElementById('progressFill'),
+        kpiTotal: document.getElementById('kpiTotal'),
+        kpiBuy: document.getElementById('kpiBuy'),
+        kpiSell: document.getElementById('kpiSell'),
+        kpiContext: document.getElementById('kpiContext'),
+        kpiScore: document.getElementById('kpiScore'),
+        searchInput: document.getElementById('searchInput'),
+        minVolInput: document.getElementById('minVolInput'),
+        minMoveInput: document.getElementById('minMoveInput'),
+        signalFilter: document.getElementById('signalFilter'),
+        contextFilter: document.getElementById('contextFilter'),
+        sortSelect: document.getElementById('sortSelect'),
+        tableCount: document.getElementById('tableCount'),
+        screenerBody: document.getElementById('screenerBody'),
+        detSymbol: document.getElementById('detSymbol'),
+        detBadges: document.getElementById('detBadges'),
+        detPrice: document.getElementById('detPrice'),
+        detChange: document.getElementById('detChange'),
+        detContextBadge: document.getElementById('detContextBadge'),
+        detNarrative: document.getElementById('detNarrative'),
+        detEntry: document.getElementById('detEntry'),
+        detSL: document.getElementById('detSL'),
+        detTP1: document.getElementById('detTP1'),
+        detTP2: document.getElementById('detTP2'),
+        detRR: document.getElementById('detRR'),
+        detChecklist: document.getElementById('detChecklist'),
+        mtfBody: document.getElementById('mtfBody'),
+        tfButtons: document.getElementById('tfButtons'),
+        chkFVG: document.getElementById('chkFVG'),
+        chkOB: document.getElementById('chkOB'),
+        chkBOS: document.getElementById('chkBOS'),
+        chkLevels: document.getElementById('chkLevels'),
+        canvas: document.getElementById('priceChart'),
+        tooltip: document.getElementById('chartTooltip')
+      };
+
+      // ============================================================
+      // FORMATTERS
+      // ============================================================
+      function fmtPrice(p) {
+        if (p == null || isNaN(p)) return '—';
+        if (p >= 1000) return '$' + p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (p >= 1) return '$' + p.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 4 });
+        if (p >= 0.01) return '$' + p.toFixed(5);
+        return '$' + p.toFixed(7);
+      }
+
+      function fmtVol(v) {
+        if (v >= 1e9) return '$' + (v / 1e9).toFixed(2) + 'B';
+        if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
+        if (v >= 1e3) return '$' + (v / 1e3).toFixed(0) + 'K';
+        return '$' + v.toFixed(0);
+      }
+
+      function setProgress(pct, label) {
+        DOM.progressWrap.classList.add('show');
+        DOM.progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        DOM.progressPct.textContent = `${Math.round(pct)}%`;
+        DOM.progressLabel.textContent = label;
+      }
+
+      function hideProgress() {
+        setTimeout(() => DOM.progressWrap.classList.remove('show'), 400);
+      }
+
+      function setStatus(mode, text) {
+        state.mode = mode;
+        DOM.statusDot.className = 'dot ' + (mode === 'live' ? 'live' : 'demo');
+        DOM.statusText.textContent = text;
+      }
+
+      function showNotice(html, isWarn = false) {
+        DOM.modeNotice.innerHTML = html;
+        DOM.modeNotice.className = 'notice' + (isWarn ? ' warn' : '');
+        DOM.modeNotice.style.display = 'flex';
+      }
+
+      // ============================================================
+      // PURE PRICE ACTION ENGINE
+      // ============================================================
+      function analyzeTimeframe(candles, tfName) {
+        // candles: [{t, o, h, l, c, v}] oldest -> newest
+        if (!candles || candles.length < 25) {
+          return {
+            tf: tfName, bias: 'RANGE', bos: 'NONE', bosPrice: null, bosIdx: -1,
+            fvgs: [], freshBullFVG: 0, freshBearFVG: 0, ob: null,
+            verticality: 0, swingHighBody: null, swingLowBody: null,
+            swingHighWick: null, swingLowWick: null, candles: candles || []
+          };
+        }
+
+        const n = candles.length;
+        const last = candles[n - 1];
+
+        // 1. Order Flow / Bias (body close progression + midpoint drift)
+        const sliceStart = Math.max(0, n - 24);
+        const firstPart = candles.slice(sliceStart, sliceStart + 8);
+        const lastPart = candles.slice(n - 8);
+        const avg = (arr, fn) => arr.reduce((s, x) => s + fn(x), 0) / arr.length;
+        const bodyMid = c => (c.o + c.c) / 2;
+        const m1 = avg(firstPart, bodyMid);
+        const m2 = avg(lastPart, bodyMid);
+        const driftPct = ((m2 - m1) / m1) * 100;
+
+        let bias = 'RANGE';
+        if (driftPct > 0.35) bias = 'BULLISH';
+        else if (driftPct < -0.35) bias = 'BEARISH';
+
+        // 2. Swing Body Levels (prior structure, excluding last 4 candles)
+        const structEnd = n - 4;
+        const structStart = Math.max(2, n - 30);
+        let swingHighBody = -Infinity, swingLowBody = Infinity;
+        let swingHighWick = -Infinity, swingLowWick = Infinity;
+        let highIdx = structStart, lowIdx = structStart;
+
+        for (let i = structStart; i < structEnd; i++) {
+          const c = candles[i];
+          const bTop = Math.max(c.o, c.c);
+          const bBot = Math.min(c.o, c.c);
+          if (bTop > swingHighBody) { swingHighBody = bTop; highIdx = i; }
+          if (bBot < swingLowBody) { swingLowBody = bBot; lowIdx = i; }
+          if (c.h > swingHighWick) swingHighWick = c.h;
+          if (c.l < swingLowWick) swingLowWick = c.l;
+        }
+
+        // 3. BOS STRICTLY BY BODY CLOSE ("Body tells the story, wicks cause damage")
+        let bos = 'NONE', bosPrice = null, bosIdx = -1;
+        for (let i = structEnd; i < n; i++) {
+          const c = candles[i];
+          if (c.c > swingHighBody) {
+            bos = 'BULL_BOS';
+            bosPrice = swingHighBody;
+            bosIdx = i;
+          } else if (c.c < swingLowBody) {
+            bos = 'BEAR_BOS';
+            bosPrice = swingLowBody;
+            bosIdx = i;
+          }
+        }
+        // Wick-only sweep check (invalid BOS)
+        let wickSweep = 'NONE';
+        if (bos === 'NONE') {
+          for (let i = structEnd; i < n; i++) {
+            const c = candles[i];
+            if (c.h > swingHighBody && c.c <= swingHighBody) wickSweep = 'HIGH_WICK';
+            if (c.l < swingLowBody && c.c >= swingLowBody) wickSweep = 'LOW_WICK';
+          }
+        }
+
+        // 4. Fair Value Gaps (FVG) — 3 consecutive candles + check mitigation
+        const fvgs = [];
+        for (let i = Math.max(1, n - 40); i < n - 1; i++) {
+          const c1 = candles[i - 1];
+          const c3 = candles[i + 1];
+          // Bullish FVG: c1.h < c3.l
+          if (c1.h < c3.l) {
+            const top = c3.l, bottom = c1.h;
+            let mitigated = false;
+            for (let j = i + 2; j < n; j++) {
+              if (candles[j].l <= top) { mitigated = true; break; }
+            }
+            if ((top - bottom) / bottom > 0.0008) {
+              fvgs.push({ type: 'BULL', top, bottom, idx: i, mitigated });
+            }
+          }
+          // Bearish FVG: c1.l > c3.h
+          if (c1.l > c3.h) {
+            const top = c1.l, bottom = c3.h;
+            let mitigated = false;
+            for (let j = i + 2; j < n; j++) {
+              if (candles[j].h >= bottom) { mitigated = true; break; }
+            }
+            if ((top - bottom) / top > 0.0008) {
+              fvgs.push({ type: 'BEAR', top, bottom, idx: i, mitigated });
+            }
+          }
+        }
+        const recentFVGs = fvgs.slice(-8);
+        const freshBullFVG = recentFVGs.filter(f => f.type === 'BULL' && !f.mitigated).length;
+        const freshBearFVG = recentFVGs.filter(f => f.type === 'BEAR' && !f.mitigated).length;
+
+        // 5. Order Block (last opposite candle before BOS impulse)
+        let ob = null;
+        if (bos === 'BULL_BOS' && bosIdx > 1) {
+          for (let i = bosIdx - 1; i >= Math.max(0, bosIdx - 8); i--) {
+            if (candles[i].c < candles[i].o) {
+              ob = { type: 'BULL', top: Math.max(candles[i].o, candles[i].c), bottom: candles[i].l, idx: i };
+              break;
+            }
+          }
+        } else if (bos === 'BEAR_BOS' && bosIdx > 1) {
+          for (let i = bosIdx - 1; i >= Math.max(0, bosIdx - 8); i--) {
+            if (candles[i].c > candles[i].o) {
+              ob = { type: 'BEAR', top: candles[i].h, bottom: Math.min(candles[i].o, candles[i].c), idx: i };
+              break;
+            }
+          }
+        } else if (bias === 'BULLISH') {
+          ob = { type: 'BULL', top: Math.max(candles[lowIdx].o, candles[lowIdx].c), bottom: candles[lowIdx].l, idx: lowIdx };
+        } else if (bias === 'BEARISH') {
+          ob = { type: 'BEAR', top: candles[highIdx].h, bottom: Math.min(candles[highIdx].o, candles[highIdx].c), idx: highIdx };
+        }
+
+        // 6. Verticality / Strength (displacement vs time)
+        const totalRange = Math.max(1e-9, Math.abs(last.c - candles[Math.max(0, n - 12)].o));
+        let avgBody = 0;
+        for (let i = Math.max(0, n - 12); i < n; i++) avgBody += Math.abs(candles[i].c - candles[i].o);
+        avgBody = Math.max(1e-9, avgBody / Math.min(12, n));
+        const verticality = Math.min(100, Math.round((totalRange / (avgBody * 6)) * 50 + (freshBullFVG + freshBearFVG) * 10));
+
+        return {
+          tf: tfName, bias, bos, wickSweep, bosPrice, bosIdx,
+          fvgs: recentFVGs, freshBullFVG, freshBearFVG, ob,
+          verticality, swingHighBody, swingLowBody, swingHighWick, swingLowWick, candles
+        };
+      }
+
+      function buildTokenEvaluation(base, mtf) {
+        const d1 = mtf['1D'];
+        const h4 = mtf['4H'];
+        const h1 = mtf['1H'];
+        const m15 = mtf['15m'];
+
+        // HTF Bias
+        let htfBias = 'RANGE';
+        if (d1.bias === 'BULLISH' || (d1.bias === 'RANGE' && h4.bias === 'BULLISH')) htfBias = 'BULLISH';
+        else if (d1.bias === 'BEARISH' || (d1.bias === 'RANGE' && h4.bias === 'BEARISH')) htfBias = 'BEARISH';
+
+        // LTF Trigger (prefer 15m or 1H)
+        const bullConfirm = (h1.bos === 'BULL_BOS' || m15.bos === 'BULL_BOS') && (h1.freshBullFVG > 0 || m15.freshBullFVG > 0);
+        const bearConfirm = (h1.bos === 'BEAR_BOS' || m15.bos === 'BEAR_BOS') && (h1.freshBearFVG > 0 || m15.freshBearFVG > 0);
+
+        let signal = 'WAIT';
+        let context = 'NEUTRAL';
+        let score = 30;
+
+        if (bullConfirm) {
+          signal = 'BUY';
+          context = htfBias === 'BULLISH' ? 'PRO-TREND' : 'PULLBACK';
+        } else if (bearConfirm) {
+          signal = 'SELL';
+          context = htfBias === 'BEARISH' ? 'PRO-TREND' : 'PULLBACK';
+        } else if (h1.bos === 'BULL_BOS' || m15.bos === 'BULL_BOS' || h4.bos === 'BULL_BOS') {
+          signal = 'WATCH_BUY';
+          context = htfBias === 'BULLISH' ? 'PRO-TREND' : 'PULLBACK';
+        } else if (h1.bos === 'BEAR_BOS' || m15.bos === 'BEAR_BOS' || h4.bos === 'BEAR_BOS') {
+          signal = 'WATCH_SELL';
+          context = htfBias === 'BEARISH' ? 'PRO-TREND' : 'PULLBACK';
+        }
+
+        // Scoring (0-100)
+        if (signal === 'BUY' || signal === 'SELL') score += 28;
+        else if (signal.startsWith('WATCH')) score += 12;
+        if (context === 'PRO-TREND') score += 16;
+        if (h4.ob && ((signal.includes('BUY') && h4.ob.type === 'BULL') || (signal.includes('SELL') && h4.ob.type === 'BEAR'))) score += 10;
+        const freshCount = h1.freshBullFVG + h1.freshBearFVG + m15.freshBullFVG + m15.freshBearFVG;
+        score += Math.min(12, freshCount * 3);
+        score += Math.min(8, Math.round(h1.verticality / 15));
+        score = Math.min(98, Math.max(15, score));
+
+        // Entry / SL / TP (at BODY, not wick)
+        const price = base.price;
+        const refTF = m15.candles.length >= 25 ? m15 : h1;
+        const structRange = Math.max(price * 0.008, refTF.swingHighWick - refTF.swingLowWick);
+        let entry = price, sl = null, tp1 = null, tp2 = null, rr = 0;
+
+        if (signal === 'BUY' || signal === 'WATCH_BUY') {
+          sl = Math.min(refTF.swingLowWick, price - structRange * 0.55);
+          tp1 = Math.max(price * 1.008, h1.swingHighBody || price * 1.018);
+          tp2 = Math.max(tp1 * 1.006, h4.swingHighBody || tp1 * 1.018);
+          const risk = Math.max(1e-9, entry - sl);
+          rr = (tp2 - entry) / risk;
+        } else if (signal === 'SELL' || signal === 'WATCH_SELL') {
+          sl = Math.max(refTF.swingHighWick, price + structRange * 0.55);
+          tp1 = Math.min(price * 0.992, h1.swingLowBody || price * 0.982);
+          tp2 = Math.min(tp1 * 0.994, h4.swingLowBody || tp1 * 0.982);
+          const risk = Math.max(1e-9, sl - entry);
+          rr = (entry - tp2) / risk;
+        } else {
+          sl = price * 0.98;
+          tp1 = price * 1.015;
+          tp2 = price * 1.03;
+          rr = 1.5;
+        }
+        rr = Math.max(0.2, Math.min(5.0, rr));
+
+        // Narrative
+        let narrative = '';
+        if (signal === 'BUY' || signal === 'SELL') {
+          const dir = signal === 'BUY' ? 'BULLISH (Long)' : 'BEARISH (Short)';
+          narrative = `Setup ${dir} ${context === 'PRO-TREND' ? 'searah tren utama HTF' : 'berupa pullback (counter-trend)'}. Struktur LTF telah ditembus dengan BODY close disertai FVG fresh yang belum termitigasi. Tempatkan SL di luar seluruh struktur dan targetkan TP pada BODY struktur sebelumnya (bukan wick).`;
+        } else if (signal.startsWith('WATCH')) {
+          narrative = `Terdeteksi penembusan struktur awal (${signal === 'WATCH_BUY' ? 'naik' : 'turun'}), tetapi belum memenuhi seluruh syarat FVG fresh di 1H/15m. Tunggu konfirmasi body close + FVG baru sebelum entry.`;
+        } else {
+          narrative = `Pasar sedang akumulasi / belum ada BOS dengan body close yang valid. Hindari entry sebelum pasar memberikan konfirmasi struktur yang jelas.`;
+        }
+
+        const checklist = [
+          { ok: htfBias !== 'RANGE', text: `Konteks HTF jelas (${htfBias})` },
+          { ok: h1.bos !== 'NONE' || m15.bos !== 'NONE', text: `BOS dengan body close di 1H/15m` },
+          { ok: freshCount > 0, text: `FVG fresh belum termitigasi (${freshCount} zona)` },
+          { ok: Boolean(h4.ob || h1.ob), text: `Order Block 4H/1H teridentifikasi` },
+          { ok: context === 'PRO-TREND', text: `Searah order flow HTF (${context})` },
+          { ok: rr >= 1.0, text: `Variable R:R logis (${rr.toFixed(2)}R di Body)` }
+        ];
+
+        return {
+          ...base,
+          htfBias, signal, context, score,
+          entry, sl, tp1, tp2, rr,
+          narrative, checklist, mtf
+        };
+      }
+
+      // ============================================================
+      // LIVE API FETCHERS (OKX & GATE.IO)
+      // ============================================================
+      async function fetchWithTimeout(url, ms = 9000) {
+        const ctrl = new AbortController();
+        const id = setTimeout(() => ctrl.abort(), ms);
+        try {
+          const res = await fetch(url, { signal: ctrl.signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } finally {
+          clearTimeout(id);
+        }
+      }
+
+      async function fetchOKXCandles(instId, bar, limit = 60) {
+        const url = `https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${limit}`;
+        const json = await fetchWithTimeout(url, 8000);
+        const rows = json?.data || [];
+        return rows.reverse().map(r => ({
+          t: Number(r[0]), o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[5])
+        }));
+      }
+
+      async function scanOKXLive() {
+        setProgress(5, 'Mengambil seluruh ticker Spot dari OKX...');
+        const json = await fetchWithTimeout('https://www.okx.com/api/v5/market/tickers?instType=SPOT', 10000);
+        const raw = (json?.data || []).filter(t => t.instId.endsWith('-USDT'));
+
+        // Pre-filter liquidity & daily movement
+        const candidates = raw.map(t => {
+          const last = Number(t.last);
+          const open24 = Number(t.open24h) || last;
+          const high24 = Number(t.high24h) || last;
+          const low24 = Number(t.low24h) || last;
+          const vol24h = Number(t.volCcy24h) || 0;
+          const changePct = open24 > 0 ? ((last - open24) / open24) * 100 : 0;
+          const rangePct = low24 > 0 ? ((high24 - low24) / low24) * 100 : 0;
+          return { symbol: t.instId, price: last, vol24h, changePct, rangePct };
+        })
+        .filter(x => x.vol24h > 1000000 && x.price > 0)
+        .sort((a, b) => (b.vol24h * (1 + Math.abs(b.changePct) / 10)) - (a.vol24h * (1 + Math.abs(a.changePct) / 10)))
+        .slice(0, 50);
+
+        if (!candidates.length) throw new Error('Data ticker OKX kosong');
+
+        const results = [];
+        const batchSize = 5;
+        for (let i = 0; i < candidates.length; i += batchSize) {
+          const batch = candidates.slice(i, i + batchSize);
+          const done = Math.min(candidates.length, i + batch.length);
+          setProgress(10 + (done / candidates.length) * 85, `Menganalisis Multi-TF (${done}/${candidates.length}): ${batch.map(b => b.symbol.replace('-USDT','')).join(', ')}...`);
+          const batchRes = await Promise.all(batch.map(async (item) => {
+            try {
+              const [c1D, c4H, c1H, c15] = await Promise.all([
+                fetchOKXCandles(item.symbol, '1D', 50),
+                fetchOKXCandles(item.symbol, '4H', 55),
+                fetchOKXCandles(item.symbol, '1H', 55),
+                fetchOKXCandles(item.symbol, '15m', 55)
+              ]);
+              return buildTokenEvaluation(item, {
+                '1D': analyzeTimeframe(c1D, '1D'),
+                '4H': analyzeTimeframe(c4H, '4H'),
+                '1H': analyzeTimeframe(c1H, '1H'),
+                '15m': analyzeTimeframe(c15, '15m')
+              });
+            } catch {
+              return null;
+            }
+          }));
+          results.push(...batchRes.filter(Boolean));
+        }
+
+        if (!results.length) throw new Error('Gagal menarik candle OKX');
+        setProgress(100, `Selesai! ${results.length} token berhasil di-scan.`);
+        setStatus('live', `OKX Live (${results.length} Token)`);
+        DOM.modeNotice.style.display = 'none';
+        state.allTokens = results;
+        applyFiltersAndRender();
+        if (state.filteredTokens.length) selectToken(state.filteredTokens[0].symbol);
+      }
+
+      async function fetchGateCandles(pair, interval, limit = 55) {
+        const url = `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${encodeURIComponent(pair)}&interval=${interval}&limit=${limit}`;
+        const rows = await fetchWithTimeout(url, 8000);
+        return (rows || []).map(r => ({
+          t: Number(r[0]) * 1000, v: Number(r[1]), c: Number(r[2]), h: Number(r[3]), l: Number(r[4]), o: Number(r[5])
+        }));
+      }
+
+      async function scanGateLive() {
+        setProgress(5, 'Mengambil seluruh ticker Spot dari Gate.io...');
+        const raw = await fetchWithTimeout('https://api.gateio.ws/api/v4/spot/tickers', 10000);
+        const candidates = (raw || [])
+          .filter(t => t.currency_pair.endsWith('_USDT'))
+          .map(t => ({
+            symbol: t.currency_pair.replace('_', '-'),
+            rawPair: t.currency_pair,
+            price: Number(t.last),
+            vol24h: Number(t.quote_volume) || 0,
+            changePct: Number(t.change_percentage) || 0,
+            rangePct: Number(t.low_24h) > 0 ? ((Number(t.high_24h) - Number(t.low_24h)) / Number(t.low_24h)) * 100 : 0
+          }))
+          .filter(x => x.vol24h > 1000000 && x.price > 0)
+          .sort((a, b) => (b.vol24h * (1 + Math.abs(b.changePct) / 10)) - (a.vol24h * (1 + Math.abs(a.changePct) / 10)))
+          .slice(0, 50);
+
+        if (!candidates.length) throw new Error('Data ticker Gate.io kosong');
+
+        const results = [];
+        const batchSize = 5;
+        for (let i = 0; i < candidates.length; i += batchSize) {
+          const batch = candidates.slice(i, i + batchSize);
+          const done = Math.min(candidates.length, i + batch.length);
+          setProgress(10 + (done / candidates.length) * 85, `Menganalisis Multi-TF (${done}/${candidates.length}): ${batch.map(b => b.symbol.replace('-USDT','')).join(', ')}...`);
+          const batchRes = await Promise.all(batch.map(async (item) => {
+            try {
+              const [c1D, c4H, c1H, c15] = await Promise.all([
+                fetchGateCandles(item.rawPair, '1d', 50),
+                fetchGateCandles(item.rawPair, '4h', 55),
+                fetchGateCandles(item.rawPair, '1h', 55),
+                fetchGateCandles(item.rawPair, '15m', 55)
+              ]);
+              return buildTokenEvaluation(item, {
+                '1D': analyzeTimeframe(c1D, '1D'),
+                '4H': analyzeTimeframe(c4H, '4H'),
+                '1H': analyzeTimeframe(c1H, '1H'),
+                '15m': analyzeTimeframe(c15, '15m')
+              });
+            } catch {
+              return null;
+            }
+          }));
+          results.push(...batchRes.filter(Boolean));
+        }
+
+        if (!results.length) throw new Error('Gagal menarik candle Gate.io');
+        setProgress(100, `Selesai! ${results.length} token berhasil di-scan.`);
+        setStatus('live', `Gate.io Live (${results.length} Token)`);
+        DOM.modeNotice.style.display = 'none';
+        state.allTokens = results;
+        applyFiltersAndRender();
+        if (state.filteredTokens.length) selectToken(state.filteredTokens[0].symbol);
+      }
+
+      async function runScan() {
+        if (state.isScanning) return;
+        const source = DOM.exchangeSelect.value;
+        state.isScanning = true;
+        DOM.btnScan.disabled = true;
+        DOM.modeNotice.style.display = 'none';
+        try {
+          if (source === 'okx') await scanOKXLive();
+          else await scanGateLive();
+        } catch (err) {
+          console.error('Live fetch failed:', err);
+          setStatus('demo', `Error ${source.toUpperCase()} API`);
+          showNotice(`<span><strong>Gagal mengambil data live dari ${source.toUpperCase()} (${err.message}).</strong> Jika dibuka lewat preview sandbox atau <code>file://</code> yang diblokir browser, unggah ke static hosting HTTPS (seperti Cloudflare Workers / Netlify) lalu klik <strong>Scan 50 Token</strong>.</span>`, true);
+        } finally {
+          state.isScanning = false;
+          DOM.btnScan.disabled = false;
+          hideProgress();
+        }
+      }
+
+      // ============================================================
+      // FILTERING, SORTING & RENDERING
+      // ============================================================
+      function applyFiltersAndRender() {
+        const q = DOM.searchInput.value.trim().toUpperCase();
+        const minVol = Number(DOM.minVolInput.value) || 0;
+        const minMove = Number(DOM.minMoveInput.value) || 0;
+        const sigFilter = DOM.signalFilter.value;
+        const ctxFilter = DOM.contextFilter.value;
+        const sortVal = DOM.sortSelect.value;
+
+        let list = state.allTokens.filter(t => {
+          if (q && !t.symbol.includes(q)) return false;
+          if (t.vol24h < minVol) return false;
+          if (Math.abs(t.changePct) < minMove) return false;
+          if (sigFilter === 'VALID' && t.signal !== 'BUY' && t.signal !== 'SELL') return false;
+          if (sigFilter === 'BUY' && t.signal !== 'BUY') return false;
+          if (sigFilter === 'SELL' && t.signal !== 'SELL') return false;
+          if (sigFilter === 'WATCH' && !t.signal.startsWith('WATCH')) return false;
+          if (ctxFilter !== 'ALL' && t.context !== ctxFilter) return false;
+          return true;
+        });
+
+        const [sKey, sDir] = sortVal.split('_');
+        const dir = sDir === 'asc' ? 1 : -1;
+        list.sort((a, b) => {
+          if (sKey === 'vol') return (a.vol24h - b.vol24h) * dir;
+          if (sKey === 'move') return (Math.abs(a.changePct) - Math.abs(b.changePct)) * dir;
+          if (sKey === 'rr') return (a.rr - b.rr) * dir;
+          return (a.score - b.score) * dir;
+        });
+
+        state.filteredTokens = list;
+
+        // KPIs
+        const buyCnt = state.allTokens.filter(t => t.signal === 'BUY').length;
+        const sellCnt = state.allTokens.filter(t => t.signal === 'SELL').length;
+        const proCnt = state.allTokens.filter(t => t.context === 'PRO-TREND').length;
+        const pbCnt = state.allTokens.filter(t => t.context === 'PULLBACK').length;
+        const avgScore = state.allTokens.length
+          ? Math.round(state.allTokens.reduce((s, t) => s + t.score, 0) / state.allTokens.length)
+          : 0;
+
+        DOM.kpiTotal.textContent = state.allTokens.length;
+        DOM.kpiBuy.textContent = buyCnt;
+        DOM.kpiSell.textContent = sellCnt;
+        DOM.kpiContext.textContent = `${proCnt} / ${pbCnt}`;
+        DOM.kpiScore.textContent = avgScore;
+        DOM.tableCount.textContent = `Menampilkan ${list.length} dari ${state.allTokens.length} token`;
+
+        DOM.screenerBody.innerHTML = list.map(t => {
+          const isSel = t.symbol === state.selectedSymbol ? 'selected' : '';
+          const chgCls = t.changePct >= 0 ? 'pos' : 'neg';
+          const sigBadge =
+            t.signal === 'BUY' ? '<span class="badge badge-green">BUY</span>' :
+            t.signal === 'SELL' ? '<span class="badge badge-red">SELL</span>' :
+            t.signal === 'WATCH_BUY' ? '<span class="badge badge-amber">WATCH B</span>' :
+            t.signal === 'WATCH_SELL' ? '<span class="badge badge-amber">WATCH S</span>' :
+            '<span class="badge badge-muted">WAIT</span>';
+          const htfBadge =
+            t.htfBias === 'BULLISH' ? '<span class="badge badge-green">BULL</span>' :
+            t.htfBias === 'BEARISH' ? '<span class="badge badge-red">BEAR</span>' :
+            '<span class="badge badge-muted">RANGE</span>';
+          const scoreColor = t.score >= 75 ? '#00c896' : (t.score >= 55 ? '#f5b942' : '#ff4d6a');
+          return `
+            <tr class="${isSel}" data-symbol="${t.symbol}">
+              <td>
+                <div class="coin-cell">
+                  <span class="coin-sym">${t.symbol.replace('-USDT','')} <span style="color:var(--text-dim);font-weight:500;font-size:11px;">/USDT</span></span>
+                  <span class="coin-vol">Vol ${fmtVol(t.vol24h)}</span>
+                </div>
+              </td>
+              <td class="mono">${fmtPrice(t.price)}</td>
+              <td class="mono ${chgCls}">${t.changePct >= 0 ? '+' : ''}${t.changePct.toFixed(2)}%</td>
+              <td>${sigBadge}</td>
+              <td>${htfBadge}</td>
+              <td class="mono">${t.rr.toFixed(2)}R</td>
+              <td class="mono">
+                ${t.score}
+                <span class="score-bar"><span style="width:${t.score}%;background:${scoreColor};"></span></span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        DOM.screenerBody.querySelectorAll('tr').forEach(tr => {
+          tr.addEventListener('click', () => selectToken(tr.dataset.symbol));
+        });
+      }
+
+      function selectToken(symbol) {
+        const token = state.allTokens.find(t => t.symbol === symbol);
+        if (!token) return;
+        state.selectedSymbol = symbol;
+        DOM.screenerBody.querySelectorAll('tr').forEach(tr => {
+          tr.classList.toggle('selected', tr.dataset.symbol === symbol);
+        });
+
+        DOM.detSymbol.textContent = token.symbol.replace('-', '/');
+        const sigBadge =
+          token.signal === 'BUY' ? '<span class="badge badge-green">REKOMENDASI: BUY</span>' :
+          token.signal === 'SELL' ? '<span class="badge badge-red">REKOMENDASI: SELL</span>' :
+          token.signal.startsWith('WATCH') ? `<span class="badge badge-amber">${token.signal.replace('_', ' ')}</span>` :
+          '<span class="badge badge-muted">WAIT CONFIRMATION</span>';
+        DOM.detBadges.innerHTML = `${sigBadge} <span class="badge badge-purple">Skor ${token.score}/100</span> <span class="badge badge-muted">Vol ${fmtVol(token.vol24h)}</span>`;
+
+        DOM.detPrice.textContent = fmtPrice(token.price);
+        DOM.detChange.textContent = `${token.changePct >= 0 ? '+' : ''}${token.changePct.toFixed(2)}% (24j)`;
+        DOM.detChange.className = 'price-chg ' + (token.changePct >= 0 ? 'pos' : 'neg');
+
+        DOM.detContextBadge.textContent = token.context === 'PRO-TREND' ? 'PRO-TREND (Searah HTF)' : (token.context === 'PULLBACK' ? 'PULLBACK (Counter-Trend)' : 'NETRAL / RANGE');
+        DOM.detNarrative.textContent = token.narrative;
+        DOM.detEntry.textContent = fmtPrice(token.entry);
+        DOM.detSL.textContent = fmtPrice(token.sl);
+        DOM.detTP1.textContent = fmtPrice(token.tp1);
+        DOM.detTP2.textContent = fmtPrice(token.tp2);
+        DOM.detRR.textContent = `Variable R:R ≈ ${token.rr.toFixed(2)}R`;
+
+        DOM.detChecklist.innerHTML = token.checklist.map(c => `
+          <div class="chk-item">
+            <span class="chk-icon ${c.ok ? 'pos' : 'neg'}">${c.ok ? '✓' : '✕'}</span>
+            <span>${c.text}</span>
+          </div>
+        `).join('');
+
+        // Multi-TF Table
+        DOM.mtfBody.innerHTML = ['1D', '4H', '1H', '15m'].map(tf => {
+          const d = token.mtf[tf];
+          const biasBadge = d.bias === 'BULLISH' ? '<span class="badge badge-green">BULLISH</span>' : d.bias === 'BEARISH' ? '<span class="badge badge-red">BEARISH</span>' : '<span class="badge badge-muted">RANGE</span>';
+          const bosTxt = d.bos === 'BULL_BOS' ? '<span class="pos">BULL (Body)</span>' : d.bos === 'BEAR_BOS' ? '<span class="neg">BEAR (Body)</span>' : (d.wickSweep !== 'NONE' ? '<span style="color:var(--amber);">Wick Only (Invalid)</span>' : '<span style="color:var(--text-dim);">—</span>');
+          const fvgTxt = `Bull: ${d.freshBullFVG} · Bear: ${d.freshBearFVG}`;
+          const obTxt = d.ob ? `${d.ob.type} OB` : '—';
+          const statusTxt = d.bos !== 'NONE' && (d.freshBullFVG + d.freshBearFVG > 0) ? '<span class="badge badge-blue">Valid</span>' : '<span class="badge badge-muted">Wait</span>';
+          return `<tr>
+            <td class="mono" style="font-weight:700;">${tf}</td>
+            <td>${biasBadge}</td>
+            <td>${bosTxt}</td>
+            <td class="mono">${fvgTxt}</td>
+            <td>${obTxt}</td>
+            <td>${statusTxt}</td>
+          </tr>`;
+        }).join('');
+
+        drawChart(token, state.selectedTF);
+      }
+
+      // ============================================================
+      // INTERACTIVE CANDLESTICK CHART (PURE CANVAS, ZERO CDN)
+      // ============================================================
+      let chartMeta = null;
+
+      function drawChart(token, tf, hoverIdx = -1) {
+        if (!token) return;
+        const tfData = token.mtf[tf];
+        const candles = tfData.candles;
+        if (!candles || !candles.length) return;
+
+        const canvas = DOM.canvas;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(220, Math.floor(rect.height * dpr));
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const W = rect.width;
+        const H = rect.height;
+        const padL = 8, padR = 72, padT = 26, padB = 24;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        // Price range
+        let minP = Infinity, maxP = -Infinity;
+        candles.forEach(c => {
+          if (c.l < minP) minP = c.l;
+          if (c.h > maxP) maxP = c.h;
+        });
+        if (DOM.chkLevels.checked && token.sl && token.tp1) {
+          minP = Math.min(minP, token.sl, token.tp1);
+          maxP = Math.max(maxP, token.sl, token.tp1);
+        }
+        const span = Math.max(1e-9, maxP - minP);
+        minP -= span * 0.06;
+        maxP += span * 0.06;
+        const yOf = p => padT + plotH - ((p - minP) / (maxP - minP)) * plotH;
+        const n = candles.length;
+        const stepX = plotW / n;
+        const xOf = i => padL + i * stepX + stepX / 2;
+        const bodyW = Math.max(2, stepX * 0.62);
+
+        chartMeta = { candles, padL, padT, plotW, plotH, stepX, n, minP, maxP, token, tf };
+
+        // Background
+        ctx.fillStyle = '#0a0d13';
+        ctx.fillRect(0, 0, W, H);
+
+        // Horizontal grid & price axis
+        ctx.strokeStyle = 'rgba(36, 46, 69, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#73839e';
+        ctx.font = '10px ui-monospace, SFMono-Regular, monospace';
+        ctx.textAlign = 'left';
+        const gridSteps = 5;
+        for (let i = 0; i <= gridSteps; i++) {
+          const p = minP + ((maxP - minP) / gridSteps) * i;
+          const y = yOf(p);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(W - padR, y);
+          ctx.stroke();
+          ctx.fillText(fmtPrice(p), W - padR + 5, y + 3);
+        }
+
+        // Order Block Zone
+        if (DOM.chkOB.checked && tfData.ob) {
+          const ob = tfData.ob;
+          const y1 = yOf(ob.top), y2 = yOf(ob.bottom);
+          const x1 = xOf(Math.max(0, ob.idx));
+          ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
+          ctx.strokeStyle = 'rgba(59, 130, 246, 0.6)';
+          ctx.fillRect(x1, Math.min(y1, y2), W - padR - x1, Math.max(2, Math.abs(y2 - y1)));
+          ctx.strokeRect(x1, Math.min(y1, y2), W - padR - x1, Math.max(2, Math.abs(y2 - y1)));
+          ctx.fillStyle = '#7bb0ff';
+          ctx.fillText(`${ob.type} OB`, x1 + 4, Math.min(y1, y2) + 10);
+        }
+
+        // FVG Zones
+        if (DOM.chkFVG.checked && tfData.fvgs) {
+          tfData.fvgs.forEach(f => {
+            const y1 = yOf(f.top), y2 = yOf(f.bottom);
+            const x1 = xOf(Math.max(0, f.idx));
+            const isBull = f.type === 'BULL';
+            const alpha = f.mitigated ? 0.06 : 0.18;
+            ctx.fillStyle = isBull ? `rgba(0, 200, 150, ${alpha})` : `rgba(255, 77, 106, ${alpha})`;
+            ctx.fillRect(x1, Math.min(y1, y2), W - padR - x1, Math.max(2, Math.abs(y2 - y1)));
+            if (!f.mitigated) {
+              ctx.strokeStyle = isBull ? 'rgba(0, 200, 150, 0.55)' : 'rgba(255, 77, 106, 0.55)';
+              ctx.strokeRect(x1, Math.min(y1, y2), W - padR - x1, Math.max(2, Math.abs(y2 - y1)));
+            }
+          });
+        }
+
+        // BOS Line (Body Close)
+        if (DOM.chkBOS.checked && tfData.bos !== 'NONE' && tfData.bosPrice != null) {
+          const y = yOf(tfData.bosPrice);
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#f5b942';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(W - padR, y);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = '#f5b942';
+          ctx.fillText(`BOS (${tfData.bos === 'BULL_BOS' ? 'Bull Body' : 'Bear Body'})`, padL + 6, y - 5);
+        }
+
+        // Candlesticks
+        for (let i = 0; i < n; i++) {
+          const c = candles[i];
+          const x = xOf(i);
+          const up = c.c >= c.o;
+          const color = up ? '#00c896' : '#ff4d6a';
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 1.2;
+
+          // Wick
+          ctx.beginPath();
+          ctx.moveTo(x, yOf(c.h));
+          ctx.lineTo(x, yOf(c.l));
+          ctx.stroke();
+
+          // Body
+          const yOpen = yOf(c.o);
+          const yClose = yOf(c.c);
+          const top = Math.min(yOpen, yClose);
+          const h = Math.max(1.5, Math.abs(yClose - yOpen));
+          ctx.fillRect(x - bodyW / 2, top, bodyW, h);
+        }
+
+        // Entry / SL / TP Lines
+        if (DOM.chkLevels.checked) {
+          const drawLvl = (price, label, color) => {
+            if (!price || price < minP || price > maxP) return;
+            const y = yOf(price);
+            ctx.save();
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(W - padR - 140, y);
+            ctx.lineTo(W - padR, y);
+            ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = color;
+            ctx.fillRect(W - padR + 2, y - 7, 68, 14);
+            ctx.fillStyle = '#070b12';
+            ctx.font = 'bold 9.5px ui-monospace, monospace';
+            ctx.fillText(`${label}`, W - padR + 5, y + 3);
+            ctx.font = '10px ui-monospace, SFMono-Regular, monospace';
+          };
+          drawLvl(token.entry, 'ENTRY', '#7bb0ff');
+          drawLvl(token.sl, 'SL', '#ff4d6a');
+          drawLvl(token.tp1, 'TP1', '#00c896');
+        }
+
+        // Hover crosshair
+        if (hoverIdx >= 0 && hoverIdx < n) {
+          const hx = xOf(hoverIdx);
+          ctx.save();
+          ctx.setLineDash([2, 3]);
+          ctx.strokeStyle = 'rgba(230, 236, 245, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, H - padB);
+          ctx.stroke();
+          ctx.restore();
+          const c = candles[hoverIdx];
+          DOM.tooltip.innerHTML = `<span><strong>${tf}</strong></span><span>O:${fmtPrice(c.o)}</span><span>H:${fmtPrice(c.h)}</span><span>L:${fmtPrice(c.l)}</span><span class="${c.c >= c.o ? 'pos' : 'neg'}">C:${fmtPrice(c.c)}</span>`;
+        } else {
+          const c = candles[n - 1];
+          DOM.tooltip.innerHTML = `<span><strong>${tf}</strong> Last</span><span>O:${fmtPrice(c.o)}</span><span>H:${fmtPrice(c.h)}</span><span>L:${fmtPrice(c.l)}</span><span class="${c.c >= c.o ? 'pos' : 'neg'}">C:${fmtPrice(c.c)}</span>`;
+        }
+      }
+
+      // ============================================================
+      // EVENT LISTENERS
+      // ============================================================
+      DOM.btnScan.addEventListener('click', runScan);
+      [DOM.searchInput, DOM.minVolInput, DOM.minMoveInput, DOM.signalFilter, DOM.contextFilter, DOM.sortSelect]
+        .forEach(el => el.addEventListener('input', applyFiltersAndRender));
+
+      DOM.tfButtons.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          DOM.tfButtons.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.selectedTF = btn.dataset.tf;
+          const token = state.allTokens.find(t => t.symbol === state.selectedSymbol);
+          if (token) drawChart(token, state.selectedTF);
+        });
+      });
+
+      [DOM.chkFVG, DOM.chkOB, DOM.chkBOS, DOM.chkLevels].forEach(chk => {
+        chk.addEventListener('change', () => {
+          const token = state.allTokens.find(t => t.symbol === state.selectedSymbol);
+          if (token) drawChart(token, state.selectedTF);
+        });
+      });
+
+      DOM.canvas.addEventListener('mousemove', e => {
+        if (!chartMeta) return;
+        const rect = DOM.canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left - chartMeta.padL;
+        const idx = Math.floor(x / chartMeta.stepX);
+        if (idx >= 0 && idx < chartMeta.n) {
+          drawChart(chartMeta.token, chartMeta.tf, idx);
+        }
+      });
+      DOM.canvas.addEventListener('mouseleave', () => {
+        if (chartMeta) drawChart(chartMeta.token, chartMeta.tf, -1);
+      });
+
+      window.addEventListener('resize', () => {
+        if (chartMeta) drawChart(chartMeta.token, chartMeta.tf, -1);
+      });
+
+      // Auto-scan live market data directly from OKX/Gate.io
+      runScan();
+    })();
+  </script>
+</body>
+</html>
