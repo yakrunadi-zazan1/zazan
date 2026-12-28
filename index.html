@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZAZAN mugi Halal  — ISENG AJA  Smart Money Screener</title>
+  <title>ZAZAN mugi Halal — Multi-TF Smart Money Screener</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -1350,7 +1350,14 @@
 
         if (signal === 'BUY' || signal === 'WATCH_BUY') {
           entry = price;
-          sl = refTF.swingLowWick;
+          const slMode = (DOM.btSlMode && DOM.btSlMode.value) || 'tight';
+          if (slMode === 'tight' && refTF.candles.length >= 8) {
+            const rec = refTF.candles.slice(-8);
+            const recLow = Math.min(...rec.map(c => c.l));
+            sl = (refTF.ob && refTF.ob.type === 'BULL' && refTF.ob.bottom < entry) ? Math.min(refTF.ob.bottom, recLow) : recLow;
+          } else {
+            sl = refTF.swingLowWick;
+          }
           const risk = entry - sl;
           if (risk > 0) {
             if (h1.swingHighBody && h1.swingHighBody > entry) {
@@ -1365,7 +1372,14 @@
           }
         } else if (signal === 'SELL' || signal === 'WATCH_SELL') {
           entry = price;
-          sl = refTF.swingHighWick;
+          const slMode = (DOM.btSlMode && DOM.btSlMode.value) || 'tight';
+          if (slMode === 'tight' && refTF.candles.length >= 8) {
+            const rec = refTF.candles.slice(-8);
+            const recHigh = Math.max(...rec.map(c => c.h));
+            sl = (refTF.ob && refTF.ob.type === 'BEAR' && refTF.ob.top > entry) ? Math.max(refTF.ob.top, recHigh) : recHigh;
+          } else {
+            sl = refTF.swingHighWick;
+          }
           const risk = sl - entry;
           if (risk > 0) {
             if (h1.swingLowBody && h1.swingLowBody < entry) {
@@ -2127,29 +2141,29 @@
           let c1D, c4H, c1H, c15, c5;
           if (source === 'okx') {
             [c1D, c4H, c1H, c15, c5] = await Promise.all([
-              fetchOKXCandles(item.symbol, '1D', 50),
-              fetchOKXCandles(item.symbol, '4H', 55),
-              fetchOKXCandles(item.symbol, '1H', 55),
-              fetchOKXCandles(item.symbol, '15m', 55),
-              fetchOKXCandles(item.symbol, '5m', 55)
+              fetchOKXCandles(item.symbol, '1D', 210),
+              fetchOKXCandles(item.symbol, '4H', 210),
+              fetchOKXCandles(item.symbol, '1H', 210),
+              fetchOKXCandles(item.symbol, '15m', 210),
+              fetchOKXCandles(item.symbol, '5m', 210)
             ]);
           } else if (source === 'gate_futures') {
             const pair = item.rawPair || item.symbol.replace('-', '_');
             [c1D, c4H, c1H, c15, c5] = await Promise.all([
-              fetchGateFuturesCandles(pair, '1d', 50),
-              fetchGateFuturesCandles(pair, '4h', 55),
-              fetchGateFuturesCandles(pair, '1h', 55),
-              fetchGateFuturesCandles(pair, '15m', 55),
-              fetchGateFuturesCandles(pair, '5m', 55)
+              fetchGateFuturesCandles(pair, '1d', 210),
+              fetchGateFuturesCandles(pair, '4h', 210),
+              fetchGateFuturesCandles(pair, '1h', 210),
+              fetchGateFuturesCandles(pair, '15m', 210),
+              fetchGateFuturesCandles(pair, '5m', 210)
             ]);
           } else {
             const pair = item.rawPair || item.symbol.replace('-', '_');
             [c1D, c4H, c1H, c15, c5] = await Promise.all([
-              fetchGateCandles(pair, '1d', 50),
-              fetchGateCandles(pair, '4h', 55),
-              fetchGateCandles(pair, '1h', 55),
-              fetchGateCandles(pair, '15m', 55),
-              fetchGateCandles(pair, '5m', 55)
+              fetchGateCandles(pair, '1d', 210),
+              fetchGateCandles(pair, '4h', 210),
+              fetchGateCandles(pair, '1h', 210),
+              fetchGateCandles(pair, '15m', 210),
+              fetchGateCandles(pair, '5m', 210)
             ]);
           }
           const latestPrice = c5.length ? c5[c5.length - 1].c : (c15.length ? c15[c15.length - 1].c : item.price);
@@ -2361,6 +2375,16 @@
         if (token) drawChart(token, state.selectedTF);
       });
 
+      if (DOM.btSlMode) {
+        DOM.btSlMode.addEventListener('change', () => {
+          state.allTokens = state.allTokens.map(t => buildTokenEvaluation(
+            { symbol: t.symbol, rawPair: t.rawPair, price: t.price, vol24h: t.vol24h, changePct: t.changePct, rangePct: t.rangePct },
+            t.mtf
+          ));
+          applyFiltersAndRender();
+          if (state.selectedSymbol) selectToken(state.selectedSymbol);
+        });
+      }
       DOM.btnRunBacktest.addEventListener('click', runBacktestOnSelected);
       DOM.btnScan.addEventListener('click', runScan);
       DOM.btnRefreshFiltered.addEventListener('click', refreshFilteredTokens);
@@ -2445,7 +2469,7 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a710f8275d71008f',t:'MTc5ODQ2NTE0OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a710f8275d71008f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a711846c3baf4ac4',t:'MTc5ODQ3MDg5Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a711846c3baf4ac4',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
  });
 
