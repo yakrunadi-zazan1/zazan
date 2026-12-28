@@ -519,6 +519,19 @@
       height: 360px;
       position: relative;
     }
+    .chart-box.expanded {
+      position: fixed;
+      inset: 12px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.75);
+    }
+    .chart-box.expanded .chart-canvas-wrap {
+      flex: 1;
+      height: auto;
+      min-height: 320px;
+    }
     @media (max-width: 640px) {
       .chart-canvas-wrap { height: 280px; }
     }
@@ -890,6 +903,8 @@
                   <input type="checkbox" id="chkAutoRefresh" checked /> Live Chart (15d)
                 </label>
                 <button class="btn btn-sm" id="btnRefreshChart" title="Update candle token ini sekarang">&#8635;</button>
+                <button class="btn btn-sm" id="btnClearManual" title="Hapus garis harga manual" style="display:none;">&#10005; Garis</button>
+                <button class="btn btn-sm" id="btnExpandChart" title="Perbesar / perkecil grafik">&#x26F6; Perbesar</button>
               </div>
               <div class="chart-legend">
                 <span class="legend-item"><span class="swatch" style="background:rgba(0,200,150,0.35);border:1px solid #00c896;"></span>FVG Bull</span>
@@ -2470,7 +2485,7 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a713c6dc0e1b4ac9',t:'MTc5ODQ5NDU4Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a713c6dc0e1b4ac9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a713df815c3d9d72',t:'MTc5ODQ5NTU5NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a713df815c3d9d72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
  });
 
