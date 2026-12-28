@@ -718,6 +718,9 @@
           <option value="okx">OKX Spot API (50 Token)</option>
           <option value="gate">Gate.io Spot API (50 Token)</option>
         </select>
+        <button class="btn" id="btnRefreshFiltered" title="Update ulang hanya token yang sedang difilter">
+          &#8635; Refresh Filter
+        </button>
         <button class="btn btn-primary" id="btnScan">
           <span>&#9654;</span> Scan 50 Token
         </button>
@@ -875,6 +878,13 @@
                 <button class="btn-tab" data-tf="4H">4H</button>
                 <button class="btn-tab active" data-tf="1H">1H</button>
                 <button class="btn-tab" data-tf="15m">15m</button>
+                <button class="btn-tab" data-tf="5m">5m</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label class="toggle-lbl" style="font-size:11px;color:var(--text-muted);" title="Update chart token terpilih otomatis setiap 15 detik">
+                  <input type="checkbox" id="chkAutoRefresh" checked /> Live Chart (15d)
+                </label>
+                <button class="btn btn-sm" id="btnRefreshChart" title="Update candle token ini sekarang">&#8635;</button>
               </div>
               <div class="chart-legend">
                 <span class="legend-item"><span class="swatch" style="background:rgba(0,200,150,0.35);border:1px solid #00c896;"></span>FVG Bull</span>
@@ -925,7 +935,7 @@
           <div class="rec-card" style="padding:0;overflow:hidden;">
             <div class="panel-header" style="border-bottom:1px solid var(--border);">
               <div class="panel-title">Analisis Multi-Timeframe (Top-Down)</div>
-              <div class="panel-sub">1D → 4H → 1H → 15m</div>
+              <div class="panel-sub">1D → 4H → 1H → 15m → 5m</div>
             </div>
             <div style="overflow-x:auto;">
               <table class="mtf-table">
@@ -991,6 +1001,9 @@
       const DOM = {
         exchangeSelect: document.getElementById('exchangeSelect'),
         btnScan: document.getElementById('btnScan'),
+        btnRefreshFiltered: document.getElementById('btnRefreshFiltered'),
+        btnRefreshChart: document.getElementById('btnRefreshChart'),
+        chkAutoRefresh: document.getElementById('chkAutoRefresh'),
         statusDot: document.getElementById('statusDot'),
         statusText: document.getElementById('statusText'),
         modeNotice: document.getElementById('modeNotice'),
@@ -1219,15 +1232,16 @@
         const h4 = mtf['4H'];
         const h1 = mtf['1H'];
         const m15 = mtf['15m'];
+        const m5 = mtf['5m'] || { bias: 'RANGE', bos: 'NONE', freshBullFVG: 0, freshBearFVG: 0, candles: [], ob: null, verticality: 0, wickSweep: 'NONE' };
 
         // HTF Bias
         let htfBias = 'RANGE';
         if (d1.bias === 'BULLISH' || (d1.bias === 'RANGE' && h4.bias === 'BULLISH')) htfBias = 'BULLISH';
         else if (d1.bias === 'BEARISH' || (d1.bias === 'RANGE' && h4.bias === 'BEARISH')) htfBias = 'BEARISH';
 
-        // LTF Trigger (prefer 15m or 1H)
-        const bullConfirm = (h1.bos === 'BULL_BOS' || m15.bos === 'BULL_BOS') && (h1.freshBullFVG > 0 || m15.freshBullFVG > 0);
-        const bearConfirm = (h1.bos === 'BEAR_BOS' || m15.bos === 'BEAR_BOS') && (h1.freshBearFVG > 0 || m15.freshBearFVG > 0);
+        // LTF Trigger: 15m/1H body BOS + fresh FVG in 1H, 15m, OR 5m
+        const bullConfirm = (h1.bos === 'BULL_BOS' || m15.bos === 'BULL_BOS') && (h1.freshBullFVG > 0 || m15.freshBullFVG > 0 || m5.freshBullFVG > 0);
+        const bearConfirm = (h1.bos === 'BEAR_BOS' || m15.bos === 'BEAR_BOS') && (h1.freshBearFVG > 0 || m15.freshBearFVG > 0 || m5.freshBearFVG > 0);
 
         let signal = 'WAIT';
         let context = 'NEUTRAL';
@@ -1252,36 +1266,47 @@
         else if (signal.startsWith('WATCH')) score += 12;
         if (context === 'PRO-TREND') score += 16;
         if (h4.ob && ((signal.includes('BUY') && h4.ob.type === 'BULL') || (signal.includes('SELL') && h4.ob.type === 'BEAR'))) score += 10;
-        const freshCount = h1.freshBullFVG + h1.freshBearFVG + m15.freshBullFVG + m15.freshBearFVG;
+        const freshCount = h1.freshBullFVG + h1.freshBearFVG + m15.freshBullFVG + m15.freshBearFVG + m5.freshBullFVG + m5.freshBearFVG;
         score += Math.min(12, freshCount * 3);
         score += Math.min(8, Math.round(h1.verticality / 15));
         score = Math.min(98, Math.max(15, score));
 
-        // Entry / SL / TP (at BODY, not wick)
+        // Entry / SL / TP (PURE structure — SL outside full swing wick, TP at BODY, no fake % floors)
         const price = base.price;
         const refTF = m15.candles.length >= 25 ? m15 : h1;
-        const structRange = Math.max(price * 0.008, refTF.swingHighWick - refTF.swingLowWick);
-        let entry = price, sl = null, tp1 = null, tp2 = null, rr = 0;
+        let entry = null, sl = null, tp1 = null, tp2 = null, rr1 = null, rr2 = null, rr = 0;
 
         if (signal === 'BUY' || signal === 'WATCH_BUY') {
-          sl = Math.min(refTF.swingLowWick, price - structRange * 0.55);
-          tp1 = Math.max(price * 1.008, h1.swingHighBody || price * 1.018);
-          tp2 = Math.max(tp1 * 1.006, h4.swingHighBody || tp1 * 1.018);
-          const risk = Math.max(1e-9, entry - sl);
-          rr = (tp2 - entry) / risk;
+          entry = price;
+          sl = refTF.swingLowWick;
+          const risk = entry - sl;
+          if (risk > 0) {
+            if (h1.swingHighBody && h1.swingHighBody > entry) {
+              tp1 = h1.swingHighBody;
+              rr1 = (tp1 - entry) / risk;
+            }
+            if (h4.swingHighBody && h4.swingHighBody > (tp1 || entry)) {
+              tp2 = h4.swingHighBody;
+              rr2 = (tp2 - entry) / risk;
+            }
+            rr = rr2 ?? rr1 ?? 0;
+          }
         } else if (signal === 'SELL' || signal === 'WATCH_SELL') {
-          sl = Math.max(refTF.swingHighWick, price + structRange * 0.55);
-          tp1 = Math.min(price * 0.992, h1.swingLowBody || price * 0.982);
-          tp2 = Math.min(tp1 * 0.994, h4.swingLowBody || tp1 * 0.982);
-          const risk = Math.max(1e-9, sl - entry);
-          rr = (entry - tp2) / risk;
-        } else {
-          sl = price * 0.98;
-          tp1 = price * 1.015;
-          tp2 = price * 1.03;
-          rr = 1.5;
+          entry = price;
+          sl = refTF.swingHighWick;
+          const risk = sl - entry;
+          if (risk > 0) {
+            if (h1.swingLowBody && h1.swingLowBody < entry) {
+              tp1 = h1.swingLowBody;
+              rr1 = (entry - tp1) / risk;
+            }
+            if (h4.swingLowBody && h4.swingLowBody < (tp1 || entry)) {
+              tp2 = h4.swingLowBody;
+              rr2 = (entry - tp2) / risk;
+            }
+            rr = rr2 ?? rr1 ?? 0;
+          }
         }
-        rr = Math.max(0.2, Math.min(5.0, rr));
 
         // Narrative
         let narrative = '';
@@ -1306,7 +1331,7 @@
         return {
           ...base,
           htfBias, signal, context, score,
-          entry, sl, tp1, tp2, rr,
+          entry, sl, tp1, tp2, rr, rr1, rr2,
           narrative, checklist, mtf
         };
       }
@@ -1365,17 +1390,19 @@
           setProgress(10 + (done / candidates.length) * 85, `Menganalisis Multi-TF (${done}/${candidates.length}): ${batch.map(b => b.symbol.replace('-USDT','')).join(', ')}...`);
           const batchRes = await Promise.all(batch.map(async (item) => {
             try {
-              const [c1D, c4H, c1H, c15] = await Promise.all([
+              const [c1D, c4H, c1H, c15, c5] = await Promise.all([
                 fetchOKXCandles(item.symbol, '1D', 50),
                 fetchOKXCandles(item.symbol, '4H', 55),
                 fetchOKXCandles(item.symbol, '1H', 55),
-                fetchOKXCandles(item.symbol, '15m', 55)
+                fetchOKXCandles(item.symbol, '15m', 55),
+                fetchOKXCandles(item.symbol, '5m', 55)
               ]);
               return buildTokenEvaluation(item, {
                 '1D': analyzeTimeframe(c1D, '1D'),
                 '4H': analyzeTimeframe(c4H, '4H'),
                 '1H': analyzeTimeframe(c1H, '1H'),
-                '15m': analyzeTimeframe(c15, '15m')
+                '15m': analyzeTimeframe(c15, '15m'),
+                '5m': analyzeTimeframe(c5, '5m')
               });
             } catch {
               return null;
@@ -1428,17 +1455,19 @@
           setProgress(10 + (done / candidates.length) * 85, `Menganalisis Multi-TF (${done}/${candidates.length}): ${batch.map(b => b.symbol.replace('-USDT','')).join(', ')}...`);
           const batchRes = await Promise.all(batch.map(async (item) => {
             try {
-              const [c1D, c4H, c1H, c15] = await Promise.all([
+              const [c1D, c4H, c1H, c15, c5] = await Promise.all([
                 fetchGateCandles(item.rawPair, '1d', 50),
                 fetchGateCandles(item.rawPair, '4h', 55),
                 fetchGateCandles(item.rawPair, '1h', 55),
-                fetchGateCandles(item.rawPair, '15m', 55)
+                fetchGateCandles(item.rawPair, '15m', 55),
+                fetchGateCandles(item.rawPair, '5m', 55)
               ]);
               return buildTokenEvaluation(item, {
                 '1D': analyzeTimeframe(c1D, '1D'),
                 '4H': analyzeTimeframe(c4H, '4H'),
                 '1H': analyzeTimeframe(c1H, '1H'),
-                '15m': analyzeTimeframe(c15, '15m')
+                '15m': analyzeTimeframe(c15, '15m'),
+                '5m': analyzeTimeframe(c5, '5m')
               });
             } catch {
               return null;
@@ -1552,7 +1581,7 @@
               <td class="mono ${chgCls}">${t.changePct >= 0 ? '+' : ''}${t.changePct.toFixed(2)}%</td>
               <td>${sigBadge}</td>
               <td>${htfBadge}</td>
-              <td class="mono">${t.rr.toFixed(2)}R</td>
+              <td class="mono">${t.rr > 0 ? t.rr.toFixed(2) + 'R' : '—'}</td>
               <td class="mono">
                 ${t.score}
                 <span class="score-bar"><span style="width:${t.score}%;background:${scoreColor};"></span></span>
@@ -1592,7 +1621,9 @@
         DOM.detSL.textContent = fmtPrice(token.sl);
         DOM.detTP1.textContent = fmtPrice(token.tp1);
         DOM.detTP2.textContent = fmtPrice(token.tp2);
-        DOM.detRR.textContent = `Variable R:R ≈ ${token.rr.toFixed(2)}R`;
+        const rr1Txt = token.rr1 != null ? `${token.rr1.toFixed(2)}R` : '—';
+        const rr2Txt = token.rr2 != null ? `${token.rr2.toFixed(2)}R` : '—';
+        DOM.detRR.textContent = `TP1: ${rr1Txt} · TP2: ${rr2Txt}`;
 
         DOM.detChecklist.innerHTML = token.checklist.map(c => `
           <div class="chk-item">
@@ -1602,7 +1633,7 @@
         `).join('');
 
         // Multi-TF Table
-        DOM.mtfBody.innerHTML = ['1D', '4H', '1H', '15m'].map(tf => {
+        DOM.mtfBody.innerHTML = ['1D', '4H', '1H', '15m', '5m'].map(tf => {
           const d = token.mtf[tf];
           const biasBadge = d.bias === 'BULLISH' ? '<span class="badge badge-green">BULLISH</span>' : d.bias === 'BEARISH' ? '<span class="badge badge-red">BEARISH</span>' : '<span class="badge badge-muted">RANGE</span>';
           const bosTxt = d.bos === 'BULL_BOS' ? '<span class="pos">BULL (Body)</span>' : d.bos === 'BEAR_BOS' ? '<span class="neg">BEAR (Body)</span>' : (d.wickSweep !== 'NONE' ? '<span style="color:var(--amber);">Wick Only (Invalid)</span>' : '<span style="color:var(--text-dim);">—</span>');
@@ -1806,7 +1837,78 @@
       // ============================================================
       // EVENT LISTENERS
       // ============================================================
+      async function refreshSingleToken(symbol, silent = false) {
+        const idx = state.allTokens.findIndex(t => t.symbol === symbol);
+        if (idx === -1) return;
+        const item = state.allTokens[idx];
+        const source = DOM.exchangeSelect.value;
+        try {
+          let c1D, c4H, c1H, c15, c5;
+          if (source === 'okx') {
+            [c1D, c4H, c1H, c15, c5] = await Promise.all([
+              fetchOKXCandles(item.symbol, '1D', 50),
+              fetchOKXCandles(item.symbol, '4H', 55),
+              fetchOKXCandles(item.symbol, '1H', 55),
+              fetchOKXCandles(item.symbol, '15m', 55),
+              fetchOKXCandles(item.symbol, '5m', 55)
+            ]);
+          } else {
+            const pair = item.rawPair || item.symbol.replace('-', '_');
+            [c1D, c4H, c1H, c15, c5] = await Promise.all([
+              fetchGateCandles(pair, '1d', 50),
+              fetchGateCandles(pair, '4h', 55),
+              fetchGateCandles(pair, '1h', 55),
+              fetchGateCandles(pair, '15m', 55),
+              fetchGateCandles(pair, '5m', 55)
+            ]);
+          }
+          const latestPrice = c5.length ? c5[c5.length - 1].c : (c15.length ? c15[c15.length - 1].c : item.price);
+          const updated = buildTokenEvaluation({ ...item, price: latestPrice }, {
+            '1D': analyzeTimeframe(c1D, '1D'),
+            '4H': analyzeTimeframe(c4H, '4H'),
+            '1H': analyzeTimeframe(c1H, '1H'),
+            '15m': analyzeTimeframe(c15, '15m'),
+            '5m': analyzeTimeframe(c5, '5m')
+          });
+          state.allTokens[idx] = updated;
+          applyFiltersAndRender();
+          if (state.selectedSymbol === symbol) selectToken(symbol);
+          if (!silent) setStatus('live', `${source.toUpperCase()} Live · ${symbol.replace('-USDT','')} updated`);
+        } catch (err) {
+          if (!silent) console.warn('Refresh token error:', err);
+        }
+      }
+
+      async function refreshFilteredTokens() {
+        if (state.isScanning) return;
+        const targets = state.filteredTokens.map(t => t.symbol);
+        if (!targets.length) return;
+        state.isScanning = true;
+        DOM.btnRefreshFiltered.disabled = true;
+        try {
+          for (let i = 0; i < targets.length; i++) {
+            setProgress(((i + 1) / targets.length) * 100, `Memperbarui token terfilter (${i + 1}/${targets.length}): ${targets[i].replace('-USDT','')}`);
+            await refreshSingleToken(targets[i], true);
+          }
+          setStatus('live', `Filter updated (${targets.length} token)`);
+        } finally {
+          state.isScanning = false;
+          DOM.btnRefreshFiltered.disabled = false;
+          hideProgress();
+        }
+      }
+
       DOM.btnScan.addEventListener('click', runScan);
+      DOM.btnRefreshFiltered.addEventListener('click', refreshFilteredTokens);
+      DOM.btnRefreshChart.addEventListener('click', () => {
+        if (state.selectedSymbol) refreshSingleToken(state.selectedSymbol, false);
+      });
+
+      // Live auto-refresh for the currently selected chart every 15s
+      setInterval(() => {
+        if (!DOM.chkAutoRefresh.checked || state.isScanning || !state.selectedSymbol) return;
+        refreshSingleToken(state.selectedSymbol, true);
+      }, 15000);
       [DOM.searchInput, DOM.minVolInput, DOM.minMoveInput, DOM.signalFilter, DOM.contextFilter, DOM.sortSelect]
         .forEach(el => el.addEventListener('input', applyFiltersAndRender));
 
@@ -1848,5 +1950,5 @@
       runScan();
     })();
   </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70d95e2bd8064ca',t:'MTc5ODQyOTY2NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70d95e2bd8064ca',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
