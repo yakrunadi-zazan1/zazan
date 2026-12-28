@@ -1561,6 +1561,7 @@
           if (q && !t.symbol.includes(q)) return false;
           if (t.vol24h < minVol) return false;
           if (Math.abs(t.changePct) < minMove) return false;
+          if (sigFilter === 'HIGH_QUALITY' && !((t.signal === 'BUY' || t.signal === 'SELL') && t.context === 'PRO-TREND' && t.score >= 75 && t.rr >= 1.0)) return false;
           if (sigFilter === 'VALID' && t.signal !== 'BUY' && t.signal !== 'SELL') return false;
           if (sigFilter === 'BUY' && t.signal !== 'BUY') return false;
           if (sigFilter === 'SELL' && t.signal !== 'SELL') return false;
@@ -1610,11 +1611,13 @@
             t.htfBias === 'BEARISH' ? '<span class="badge badge-red">BEAR</span>' :
             '<span class="badge badge-muted">RANGE</span>';
           const scoreColor = t.score >= 75 ? '#00c896' : (t.score >= 55 ? '#f5b942' : '#ff4d6a');
+          const isAPlus = (t.signal === 'BUY' || t.signal === 'SELL') && t.context === 'PRO-TREND' && t.score >= 75 && t.rr >= 1.0;
+          const aPlusBadge = isAPlus ? ' <span class="badge badge-purple" style="padding:2px 5px;font-size:9.5px;">A+</span>' : '';
           return `
             <tr class="${isSel}" data-symbol="${t.symbol}">
               <td>
                 <div class="coin-cell">
-                  <span class="coin-sym">${t.symbol.replace('-USDT','')} <span style="color:var(--text-dim);font-weight:500;font-size:11px;">/USDT</span></span>
+                  <span class="coin-sym">${t.symbol.replace('-USDT','')} <span style="color:var(--text-dim);font-weight:500;font-size:11px;">/USDT</span>${aPlusBadge}</span>
                   <span class="coin-vol">Vol ${fmtVol(t.vol24h)}</span>
                 </div>
               </td>
@@ -2109,5 +2112,5 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70e14558ba1ad73',t:'MTc5ODQzNDg0NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70e14558ba1ad73',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70e48162954a07a',t:'MTc5ODQzNjk2NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70e48162954a07a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
