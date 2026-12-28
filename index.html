@@ -717,6 +717,7 @@
         <select class="select" id="exchangeSelect" style="width:auto;" aria-label="Sumber data">
           <option value="okx">OKX Spot API (50 Token)</option>
           <option value="gate">Gate.io Spot API (50 Token)</option>
+          <option value="gate_futures">Gate.io Futures USDT-M (50 Token)</option>
         </select>
         <button class="btn" id="btnRefreshFiltered" title="Update ulang hanya token yang sedang difilter">
           &#8635; Refresh Filter
@@ -1034,6 +1035,7 @@
 
       const DOM = {
         exchangeSelect: document.getElementById('exchangeSelect'),
+        presetSelect: document.getElementById('presetSelect'),
         btnScan: document.getElementById('btnScan'),
         btnRefreshFiltered: document.getElementById('btnRefreshFiltered'),
         btnRefreshChart: document.getElementById('btnRefreshChart'),
@@ -1380,6 +1382,16 @@
       // ============================================================
       // LIVE API FETCHERS (OKX & GATE.IO)
       // ============================================================
+      function sortTop50Candidates(list) {
+        const preset = DOM.presetSelect ? DOM.presetSelect.value : 'combo';
+        return list.sort((a, b) => {
+          if (preset === 'volume') return b.vol24h - a.vol24h;
+          if (preset === 'mover') return Math.abs(b.changePct) - Math.abs(a.changePct);
+          if (preset === 'liquidity') return (b.vol24h * (1 + b.rangePct / 10)) - (a.vol24h * (1 + a.rangePct / 10));
+          return (b.vol24h * (1 + Math.abs(b.changePct) / 10)) - (a.vol24h * (1 + Math.abs(a.changePct) / 10));
+        }).slice(0, 50);
+      }
+
       async function fetchWithTimeout(url, ms = 9000) {
         const ctrl = new AbortController();
         const id = setTimeout(() => ctrl.abort(), ms);
@@ -1417,9 +1429,9 @@
           const rangePct = low24 > 0 ? ((high24 - low24) / low24) * 100 : 0;
           return { symbol: t.instId, price: last, vol24h, changePct, rangePct };
         })
-        .filter(x => x.vol24h > 1000000 && x.price > 0)
-        .sort((a, b) => (b.vol24h * (1 + Math.abs(b.changePct) / 10)) - (a.vol24h * (1 + Math.abs(a.changePct) / 10)))
-        .slice(0, 50);
+        .filter(x => x.vol24h > 1000000 && x.price > 0);
+        const top50OKX = sortTop50Candidates(candidates);
+        candidates.length = 0; candidates.push(...top50OKX);
 
         if (!candidates.length) throw new Error('Data ticker OKX kosong');
 
@@ -1483,7 +1495,7 @@
             rangePct: Number(t.low_24h) > 0 ? ((Number(t.high_24h) - Number(t.low_24h)) / Number(t.low_24h)) * 100 : 0
           }))
           .filter(x => x.vol24h > 1000000 && x.price > 0)
-          .sort((a, b) => (b.vol24h * (1 + Math.abs(b.changePct) / 10)) - (a.vol24h * (1 + Math.abs(a.changePct) / 10)))
+          .sort((a, b) => { const p = DOM.presetSelect ? DOM.presetSelect.value : "combo"; if (p === "volume") return b.vol24h - a.vol24h; if (p === "mover") return Math.abs(b.changePct) - Math.abs(a.changePct); if (p === "liquidity") return (b.vol24h * (1 + b.rangePct / 10)) - (a.vol24h * (1 + a.rangePct / 10)); return (b.vol24h * (1 + Math.abs(b.changePct) / 10)) - (a.vol24h * (1 + Math.abs(a.changePct) / 10)); })
           .slice(0, 50);
 
         if (!candidates.length) throw new Error('Data ticker Gate.io kosong');
@@ -1526,6 +1538,78 @@
         if (state.filteredTokens.length) selectToken(state.filteredTokens[0].symbol);
       }
 
+      async function fetchGateFuturesCandles(contract, interval, limit = 55) {
+        const url = `https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=${encodeURIComponent(contract)}&interval=${interval}&limit=${limit}`;
+        const rows = await fetchWithTimeout(url, 8000);
+        return (rows || []).map(r => ({
+          t: Number(r.t) * 1000, v: Number(r.v), c: Number(r.c), h: Number(r.h), l: Number(r.l), o: Number(r.o)
+        }));
+      }
+
+      async function scanGateFuturesLive() {
+        setProgress(5, 'Mengambil seluruh ticker Futures USDT-M dari Gate.io...');
+        const raw = await fetchWithTimeout('https://api.gateio.ws/api/v4/futures/usdt/tickers', 10000);
+        const candidates = (raw || [])
+          .filter(t => t.contract && t.contract.endsWith('_USDT'))
+          .map(t => {
+            const last = Number(t.last);
+            const vol24h = Number(t.volume_24h_quote) || Number(t.volume_24h_settle) || 0;
+            const changePct = Number(t.change_percentage) || 0;
+            const high24 = Number(t.high_24h) || last;
+            const low24 = Number(t.low_24h) || last;
+            return {
+              symbol: t.contract.replace('_', '-'),
+              rawPair: t.contract,
+              price: last,
+              vol24h,
+              changePct,
+              rangePct: low24 > 0 ? ((high24 - low24) / low24) * 100 : 0
+            };
+          })
+          .filter(x => x.vol24h > 1000000 && x.price > 0)
+          .sort((a, b) => { const p = DOM.presetSelect ? DOM.presetSelect.value : "combo"; if (p === "volume") return b.vol24h - a.vol24h; if (p === "mover") return Math.abs(b.changePct) - Math.abs(a.changePct); if (p === "liquidity") return (b.vol24h * (1 + b.rangePct / 10)) - (a.vol24h * (1 + a.rangePct / 10)); return (b.vol24h * (1 + Math.abs(b.changePct) / 10)) - (a.vol24h * (1 + Math.abs(a.changePct) / 10)); })
+          .slice(0, 50);
+
+        if (!candidates.length) throw new Error('Data ticker Gate.io Futures kosong');
+
+        const results = [];
+        const batchSize = 5;
+        for (let i = 0; i < candidates.length; i += batchSize) {
+          const batch = candidates.slice(i, i + batchSize);
+          const done = Math.min(candidates.length, i + batch.length);
+          setProgress(10 + (done / candidates.length) * 85, `Menganalisis Multi-TF (${done}/${candidates.length}): ${batch.map(b => b.symbol.replace('-USDT','')).join(', ')}...`);
+          const batchRes = await Promise.all(batch.map(async (item) => {
+            try {
+              const [c1D, c4H, c1H, c15, c5] = await Promise.all([
+                fetchGateFuturesCandles(item.rawPair, '1d', 50),
+                fetchGateFuturesCandles(item.rawPair, '4h', 55),
+                fetchGateFuturesCandles(item.rawPair, '1h', 55),
+                fetchGateFuturesCandles(item.rawPair, '15m', 55),
+                fetchGateFuturesCandles(item.rawPair, '5m', 55)
+              ]);
+              return buildTokenEvaluation(item, {
+                '1D': analyzeTimeframe(c1D, '1D'),
+                '4H': analyzeTimeframe(c4H, '4H'),
+                '1H': analyzeTimeframe(c1H, '1H'),
+                '15m': analyzeTimeframe(c15, '15m'),
+                '5m': analyzeTimeframe(c5, '5m')
+              });
+            } catch {
+              return null;
+            }
+          }));
+          results.push(...batchRes.filter(Boolean));
+        }
+
+        if (!results.length) throw new Error('Gagal menarik candle Gate.io Futures');
+        setProgress(100, `Selesai! ${results.length} kontrak Futures berhasil di-scan.`);
+        setStatus('live', `Gate.io Futures (${results.length} Token)`);
+        DOM.modeNotice.style.display = 'none';
+        state.allTokens = results;
+        applyFiltersAndRender();
+        if (state.filteredTokens.length) selectToken(state.filteredTokens[0].symbol);
+      }
+
       async function runScan() {
         if (state.isScanning) return;
         const source = DOM.exchangeSelect.value;
@@ -1534,6 +1618,7 @@
         DOM.modeNotice.style.display = 'none';
         try {
           if (source === 'okx') await scanOKXLive();
+          else if (source === 'gate_futures') await scanGateFuturesLive();
           else await scanGateLive();
         } catch (err) {
           console.error('Live fetch failed:', err);
@@ -1906,6 +1991,15 @@
               fetchOKXCandles(item.symbol, '15m', 55),
               fetchOKXCandles(item.symbol, '5m', 55)
             ]);
+          } else if (source === 'gate_futures') {
+            const pair = item.rawPair || item.symbol.replace('-', '_');
+            [c1D, c4H, c1H, c15, c5] = await Promise.all([
+              fetchGateFuturesCandles(pair, '1d', 50),
+              fetchGateFuturesCandles(pair, '4h', 55),
+              fetchGateFuturesCandles(pair, '1h', 55),
+              fetchGateFuturesCandles(pair, '15m', 55),
+              fetchGateFuturesCandles(pair, '5m', 55)
+            ]);
           } else {
             const pair = item.rawPair || item.symbol.replace('-', '_');
             [c1D, c4H, c1H, c15, c5] = await Promise.all([
@@ -1969,6 +2063,10 @@
         try {
           if (source === 'okx') {
             candles = await fetchOKXCandles(token.symbol, tf, 300);
+          } else if (source === 'gate_futures') {
+            const pair = token.rawPair || token.symbol.replace('-', '_');
+            const gateTf = tf.toLowerCase();
+            candles = await fetchGateFuturesCandles(pair, gateTf, 300);
           } else {
             const pair = token.rawPair || token.symbol.replace('-', '_');
             const gateTf = tf.toLowerCase();
@@ -2112,5 +2210,5 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70e48162954a07a',t:'MTc5ODQzNjk2NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70e48162954a07a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70e6357c98c7b65',t:'MTc5ODQzODA4MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70e6357c98c7b65',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
