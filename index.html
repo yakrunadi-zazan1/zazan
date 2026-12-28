@@ -953,6 +953,13 @@
               <div class="level-box"><div class="lbl">Win / Loss</div><div class="val" id="btWL">—</div></div>
               <div class="level-box"><div class="lbl">Net Result (R)</div><div class="val" id="btNetR" style="color:var(--amber);">—</div></div>
             </div>
+            <div id="btReplayBar" style="display:none;padding:8px 14px;border-bottom:1px solid var(--border);background:rgba(11,14,20,0.45);align-items:center;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btPrev">&#9664; Mundur</button>
+              <button class="btn btn-sm" id="btNext">Maju &#9654;</button>
+              <input type="range" id="btSlider" min="30" max="300" value="300" style="flex:1;min-width:120px;accent-color:var(--green);" />
+              <span class="mono" id="btCursorLabel" style="font-size:11px;color:var(--text-muted);">Bar —</span>
+              <button class="btn btn-sm" id="btResetLive" title="Kembali ke chart live">Live</button>
+            </div>
             <div style="overflow-x:auto;max-height:220px;overflow-y:auto;">
               <table class="mtf-table">
                 <thead>
@@ -1086,6 +1093,12 @@
         btWL: document.getElementById('btWL'),
         btNetR: document.getElementById('btNetR'),
         btBody: document.getElementById('btBody'),
+        btReplayBar: document.getElementById('btReplayBar'),
+        btPrev: document.getElementById('btPrev'),
+        btNext: document.getElementById('btNext'),
+        btSlider: document.getElementById('btSlider'),
+        btCursorLabel: document.getElementById('btCursorLabel'),
+        btResetLive: document.getElementById('btResetLive'),
         tfButtons: document.getElementById('tfButtons'),
         chkFVG: document.getElementById('chkFVG'),
         chkOB: document.getElementById('chkOB'),
@@ -2123,9 +2136,17 @@
               if (c.l <= tp) { outcome = 'WIN'; rRes = rr; exitIdx = j; break; }
             }
           }
-          trades.push({ num: trades.length + 1, dir, entry, sl, tp, rr, outcome, rRes });
+          trades.push({ num: trades.length + 1, dir, entry, sl, tp, rr, outcome, rRes, entryIdx: i, exitIdx });
           cooldownUntil = exitIdx + 1;
         }
+
+        // Save backtest replay state so user can scrub forward/backward
+        state.btReplay = { candles, trades, token, tf, cursor: candles.length };
+        DOM.btReplayBar.style.display = 'flex';
+        DOM.btSlider.min = 30;
+        DOM.btSlider.max = candles.length;
+        DOM.btSlider.value = candles.length;
+        renderBacktestReplay(candles.length);
 
         const closed = trades.filter(t => t.outcome !== 'OPEN');
         const wins = closed.filter(t => t.outcome === 'WIN').length;
@@ -2151,7 +2172,7 @@
             : t.outcome === 'LOSS'
               ? '<span class="badge badge-red">LOSS -1.00R</span>'
               : '<span class="badge badge-muted">OPEN</span>';
-          return `<tr>
+          return `<tr class="bt-trade-row" data-exit="${t.exitIdx}" style="cursor:pointer;" title="Klik untuk lompat ke trade ini di grafik">
             <td class="mono">${t.num}</td>
             <td>${dirBadge}</td>
             <td class="mono">${fmtPrice(t.entry)}</td>
@@ -2161,7 +2182,61 @@
             <td>${outBadge}</td>
           </tr>`;
         }).join('');
+
+        DOM.btBody.querySelectorAll('.bt-trade-row').forEach(tr => {
+          tr.addEventListener('click', () => {
+            const ex = Math.min(candles.length, Number(tr.dataset.exit) + 5);
+            DOM.btSlider.value = ex;
+            renderBacktestReplay(ex);
+          });
+        });
       }
+
+      function renderBacktestReplay(endIdx) {
+        const rep = state.btReplay;
+        if (!rep) return;
+        const clamped = Math.max(30, Math.min(rep.candles.length, endIdx));
+        rep.cursor = clamped;
+        DOM.btCursorLabel.textContent = `Bar ${clamped}/${rep.candles.length}`;
+        const winStart = Math.max(0, clamped - 60);
+        const slice = rep.candles.slice(winStart, clamped);
+        const ana = analyzeTimeframe(rep.candles.slice(0, clamped), rep.tf);
+        // Reuse drawChart with a temporary token snapshot pointing to the replay window
+        const tempToken = {
+          ...rep.token,
+          mtf: { ...rep.token.mtf, [rep.tf]: { ...ana, candles: slice } }
+        };
+        const activeTrade = [...rep.trades].reverse().find(t => t.entryIdx < clamped);
+        if (activeTrade) {
+          tempToken.entry = activeTrade.entry;
+          tempToken.sl = activeTrade.sl;
+          tempToken.tp1 = activeTrade.tp;
+          tempToken.tp2 = null;
+        }
+        drawChart(tempToken, rep.tf);
+      }
+
+      DOM.btPrev.addEventListener('click', () => {
+        if (!state.btReplay) return;
+        const next = Math.max(30, state.btReplay.cursor - 3);
+        DOM.btSlider.value = next;
+        renderBacktestReplay(next);
+      });
+      DOM.btNext.addEventListener('click', () => {
+        if (!state.btReplay) return;
+        const next = Math.min(state.btReplay.candles.length, state.btReplay.cursor + 3);
+        DOM.btSlider.value = next;
+        renderBacktestReplay(next);
+      });
+      DOM.btSlider.addEventListener('input', () => {
+        renderBacktestReplay(Number(DOM.btSlider.value));
+      });
+      DOM.btResetLive.addEventListener('click', () => {
+        DOM.btReplayBar.style.display = 'none';
+        state.btReplay = null;
+        const token = state.allTokens.find(t => t.symbol === state.selectedSymbol);
+        if (token) drawChart(token, state.selectedTF);
+      });
 
       DOM.btnRunBacktest.addEventListener('click', runBacktestOnSelected);
       DOM.btnScan.addEventListener('click', runScan);
@@ -2216,7 +2291,7 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70eea42ffbeb044',t:'MTc5ODQ0MzYwNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70eea42ffbeb044',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70f16709ed57b39',t:'MTc5ODQ0NTQxNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70f16709ed57b39',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
  });
 
