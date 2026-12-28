@@ -732,6 +732,17 @@
           <option value="gate">Gate.io Spot API (50 Token)</option>
           <option value="gate_futures">Gate.io Futures USDT-M (50 Token)</option>
         </select>
+        <select class="select" id="presetSelect" style="width:auto;" aria-label="Kriteria Top">
+          <option value="combo">Gabungan (Vol + Gerak)</option>
+          <option value="volume">Volume Tertinggi</option>
+          <option value="mover">Gerak Harian Tertinggi</option>
+          <option value="liquidity">Likuiditas &amp; Range</option>
+        </select>
+        <select class="select" id="scanLimitSelect" style="width:auto;" aria-label="Jumlah token">
+          <option value="50" selected>50 Token</option>
+          <option value="100">100 Token</option>
+          <option value="200">200 Token</option>
+        </select>
         <button class="btn" id="btnRefreshFiltered" title="Update ulang hanya token yang sedang difilter">
           &#8635; Refresh Filter
         </button>
@@ -839,7 +850,7 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <div class="panel-title">Hasil Screening Multi-TF (Top 50)</div>
+            <div class="panel-title">Hasil Screening Multi-TF</div>
             <div class="panel-sub" id="tableCount">Menampilkan 0 token</div>
           </div>
           <span class="badge badge-muted">Klik baris untuk analisis lengkap</span>
@@ -874,6 +885,7 @@
             <label class="toggle-lbl"><input type="checkbox" id="chkSMA" checked /> SMA 21/34/55/200</label>
             <label class="toggle-lbl"><input type="checkbox" id="chkFibFans" /> FibFans</label>
             <label class="toggle-lbl"><input type="checkbox" id="chkPD" /> Prem/Disc</label>
+            <label class="toggle-lbl"><input type="checkbox" id="chkVM" checked /> VM+/-</label>
             <label class="toggle-lbl"><input type="checkbox"/34/55/200</label>
             <label class="toggle-lbl"><input type="checkbox" id="chkFibFans" /> FibFans</label>
             <label class="toggle-lbl"><input ty   <div class="coin-hero-left">
@@ -1444,7 +1456,7 @@
           if (preset === 'mover') return Math.abs(b.changePct) - Math.abs(a.changePct);
           if (preset === 'liquidity') return (b.vol24h * (1 + b.rangePct / 10)) - (a.vol24h * (1 + a.rangePct / 10));
           return (b.vol24h * (1 + Math.abs(b.changePct) / 10)) - (a.vol24h * (1 + Math.abs(a.changePct) / 10));
-        }).slice(0, 50);
+        }).slice(0, Number(DOM.scanLimitSelect?.value || 50));
       }
 
       async function fetchWithTimeout(url, ms = 9000) {
@@ -1551,7 +1563,7 @@
           }))
           .filter(x => x.vol24h > 1000000 && x.price > 0)
           .sort((a, b) => { const p = DOM.presetSelect ? DOM.presetSelect.value : "combo"; if (p === "volume") return b.vol24h - a.vol24h; if (p === "mover") return Math.abs(b.changePct) - Math.abs(a.changePct); if (p === "liquidity") return (b.vol24h * (1 + b.rangePct / 10)) - (a.vol24h * (1 + a.rangePct / 10)); return (b.vol24h * (1 + Math.abs(b.changePct) / 10)) - (a.vol24h * (1 + Math.abs(a.changePct) / 10)); })
-          .slice(0, 50);
+          .slice(0, Number(DOM.scanLimitSelect?.value || 50));
 
         if (!candidates.length) throw new Error('Data ticker Gate.io kosong');
 
@@ -1623,7 +1635,7 @@
           })
           .filter(x => x.vol24h > 1000000 && x.price > 0)
           .sort((a, b) => { const p = DOM.presetSelect ? DOM.presetSelect.value : "combo"; if (p === "volume") return b.vol24h - a.vol24h; if (p === "mover") return Math.abs(b.changePct) - Math.abs(a.changePct); if (p === "liquidity") return (b.vol24h * (1 + b.rangePct / 10)) - (a.vol24h * (1 + a.rangePct / 10)); return (b.vol24h * (1 + Math.abs(b.changePct) / 10)) - (a.vol24h * (1 + Math.abs(a.changePct) / 10)); })
-          .slice(0, 50);
+          .slice(0, Number(DOM.scanLimitSelect?.value || 50));
 
         if (!candidates.length) throw new Error('Data ticker Gate.io Futures kosong');
 
@@ -2481,7 +2493,7 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71424d47eb92ce1',t:'MTc5ODQ5ODQzNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71424d47eb92ce1',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a714439dfceb9c1a',t:'MTc5ODQ5OTY5Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a714439dfceb9c1a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
  });
 
