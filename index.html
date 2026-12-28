@@ -934,6 +934,40 @@
 
           <div class="rec-card" style="padding:0;overflow:hidden;">
             <div class="panel-header" style="border-bottom:1px solid var(--border);">
+              <div>
+                <div class="panel-title">Backtest Historis (Tanpa Lookahead)</div>
+                <div class="panel-sub" id="btSub">Uji sinyal BOS (Body) + FVG Fresh pada candle TF terpilih</div>
+              </div>
+              <button class="btn btn-sm btn-primary" id="btnRunBacktest">&#9654; Jalankan Backtest</button>
+            </div>
+            <div style="padding:12px 14px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;" id="btStats">
+              <div class="level-box"><div class="lbl">Total Trade</div><div class="val" id="btTotal">—</div></div>
+              <div class="level-box"><div class="lbl">Win Rate</div><div class="val pos" id="btWinRate">—</div></div>
+              <div class="level-box"><div class="lbl">Win / Loss</div><div class="val" id="btWL">—</div></div>
+              <div class="level-box"><div class="lbl">Net Result (R)</div><div class="val" id="btNetR" style="color:var(--amber);">—</div></div>
+            </div>
+            <div style="overflow-x:auto;max-height:220px;overflow-y:auto;">
+              <table class="mtf-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Arah</th>
+                    <th>Entry</th>
+                    <th>SL</th>
+                    <th>TP (Body)</th>
+                    <th>R:R</th>
+                    <th>Hasil</th>
+                  </tr>
+                </thead>
+                <tbody id="btBody">
+                  <tr><td colspan="7" style="color:var(--text-dim);text-align:center;">Klik "Jalankan Backtest" untuk menguji token &amp; TF terpilih.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="rec-card" style="padding:0;overflow:hidden;">
+            <div class="panel-header" style="border-bottom:1px solid var(--border);">
               <div class="panel-title">Analisis Multi-Timeframe (Top-Down)</div>
               <div class="panel-sub">1D → 4H → 1H → 15m → 5m</div>
             </div>
@@ -1037,6 +1071,13 @@
         detRR: document.getElementById('detRR'),
         detChecklist: document.getElementById('detChecklist'),
         mtfBody: document.getElementById('mtfBody'),
+        btnRunBacktest: document.getElementById('btnRunBacktest'),
+        btSub: document.getElementById('btSub'),
+        btTotal: document.getElementById('btTotal'),
+        btWinRate: document.getElementById('btWinRate'),
+        btWL: document.getElementById('btWL'),
+        btNetR: document.getElementById('btNetR'),
+        btBody: document.getElementById('btBody'),
         tfButtons: document.getElementById('tfButtons'),
         chkFVG: document.getElementById('chkFVG'),
         chkOB: document.getElementById('chkOB'),
@@ -1907,6 +1948,91 @@
         }
       }
 
+      function runBacktestOnSelected() {
+        const token = state.allTokens.find(t => t.symbol === state.selectedSymbol);
+        if (!token) return;
+        const tf = state.selectedTF;
+        const candles = token.mtf[tf]?.candles || [];
+        if (candles.length < 32) {
+          DOM.btBody.innerHTML = `<tr><td colspan="7" style="color:var(--text-dim);text-align:center;">Data candle ${tf} tidak cukup untuk backtest.</td></tr>`;
+          return;
+        }
+
+        const trades = [];
+        let cooldownUntil = 0;
+
+        for (let i = 26; i < candles.length - 1; i++) {
+          if (i < cooldownUntil) continue;
+          const slice = candles.slice(0, i + 1);
+          const ana = analyzeTimeframe(slice, tf);
+          const isBull = ana.bos === 'BULL_BOS' && ana.freshBullFVG > 0;
+          const isBear = ana.bos === 'BEAR_BOS' && ana.freshBearFVG > 0;
+          if (!isBull && !isBear) continue;
+
+          const dir = isBull ? 'BUY' : 'SELL';
+          const entry = candles[i].c;
+          const sl = isBull ? ana.swingLowWick : ana.swingHighWick;
+          const risk = isBull ? (entry - sl) : (sl - entry);
+          if (risk <= 0) continue;
+
+          // Target previous body (fallback to 1.0R structural swing if immediate body already passed)
+          let tp = isBull ? ana.swingHighBody : ana.swingLowBody;
+          if (!tp || (isBull && tp <= entry) || (!isBull && tp >= entry)) continue;
+          const rr = (isBull ? (tp - entry) : (entry - tp)) / risk;
+          if (rr < 0.25) continue;
+
+          let outcome = 'OPEN', rRes = 0, exitIdx = candles.length - 1;
+          for (let j = i + 1; j < candles.length; j++) {
+            const c = candles[j];
+            if (isBull) {
+              if (c.l <= sl) { outcome = 'LOSS'; rRes = -1; exitIdx = j; break; }
+              if (c.h >= tp) { outcome = 'WIN'; rRes = rr; exitIdx = j; break; }
+            } else {
+              if (c.h >= sl) { outcome = 'LOSS'; rRes = -1; exitIdx = j; break; }
+              if (c.l <= tp) { outcome = 'WIN'; rRes = rr; exitIdx = j; break; }
+            }
+          }
+          trades.push({ num: trades.length + 1, dir, entry, sl, tp, rr, outcome, rRes });
+          cooldownUntil = exitIdx + 1;
+        }
+
+        const closed = trades.filter(t => t.outcome !== 'OPEN');
+        const wins = closed.filter(t => t.outcome === 'WIN').length;
+        const losses = closed.filter(t => t.outcome === 'LOSS').length;
+        const winRate = closed.length ? Math.round((wins / closed.length) * 100) : 0;
+        const netR = closed.reduce((s, t) => s + t.rRes, 0);
+
+        DOM.btSub.textContent = `${token.symbol.replace('-', '/')} · TF ${tf} · ${candles.length} candle (BOS Body + FVG Fresh)`;
+        DOM.btTotal.textContent = trades.length;
+        DOM.btWinRate.textContent = closed.length ? `${winRate}%` : '—';
+        DOM.btWL.textContent = `${wins}W / ${losses}L`;
+        DOM.btNetR.textContent = closed.length ? `${netR >= 0 ? '+' : ''}${netR.toFixed(2)}R` : '—';
+        DOM.btNetR.className = 'val ' + (netR >= 0 ? 'pos' : 'neg');
+
+        if (!trades.length) {
+          DOM.btBody.innerHTML = `<tr><td colspan="7" style="color:var(--text-dim);text-align:center;">Tidak ada setup BOS + FVG Fresh pada ${candles.length} candle ${tf} terakhir.</td></tr>`;
+          return;
+        }
+        DOM.btBody.innerHTML = trades.map(t => {
+          const dirBadge = t.dir === 'BUY' ? '<span class="badge badge-green">BUY</span>' : '<span class="badge badge-red">SELL</span>';
+          const outBadge = t.outcome === 'WIN'
+            ? `<span class="badge badge-green">WIN +${t.rRes.toFixed(2)}R</span>`
+            : t.outcome === 'LOSS'
+              ? '<span class="badge badge-red">LOSS -1.00R</span>'
+              : '<span class="badge badge-muted">OPEN</span>';
+          return `<tr>
+            <td class="mono">${t.num}</td>
+            <td>${dirBadge}</td>
+            <td class="mono">${fmtPrice(t.entry)}</td>
+            <td class="mono">${fmtPrice(t.sl)}</td>
+            <td class="mono">${fmtPrice(t.tp)}</td>
+            <td class="mono">${t.rr.toFixed(2)}R</td>
+            <td>${outBadge}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      DOM.btnRunBacktest.addEventListener('click', runBacktestOnSelected);
       DOM.btnScan.addEventListener('click', runScan);
       DOM.btnRefreshFiltered.addEventListener('click', refreshFilteredTokens);
       DOM.btnRefreshChart.addEventListener('click', () => {
@@ -1959,5 +2085,5 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70dce9689145199',t:'MTc5ODQzMTk4OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70dce9689145199',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70deb7b3ffffd07',t:'MTc5ODQzMzE3MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70deb7b3ffffd07',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
