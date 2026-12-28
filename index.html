@@ -1636,16 +1636,21 @@
         DOM.mtfBody.innerHTML = ['1D', '4H', '1H', '15m', '5m'].map(tf => {
           const d = token.mtf[tf];
           const biasBadge = d.bias === 'BULLISH' ? '<span class="badge badge-green">BULLISH</span>' : d.bias === 'BEARISH' ? '<span class="badge badge-red">BEARISH</span>' : '<span class="badge badge-muted">RANGE</span>';
-          const bosTxt = d.bos === 'BULL_BOS' ? '<span class="pos">BULL (Body)</span>' : d.bos === 'BEAR_BOS' ? '<span class="neg">BEAR (Body)</span>' : (d.wickSweep !== 'NONE' ? '<span style="color:var(--amber);">Wick Only (Invalid)</span>' : '<span style="color:var(--text-dim);">—</span>');
-          const fvgTxt = `Bull: ${d.freshBullFVG} · Bear: ${d.freshBearFVG}`;
-          const obTxt = d.ob ? `${d.ob.type} OB` : '—';
-          const statusTxt = d.bos !== 'NONE' && (d.freshBullFVG + d.freshBearFVG > 0) ? '<span class="badge badge-blue">Valid</span>' : '<span class="badge badge-muted">Wait</span>';
+          const bosPriceTxt = d.bosPrice != null ? ` @ ${fmtPrice(d.bosPrice)}` : '';
+          const bosTxt = d.bos === 'BULL_BOS' ? `<span class="pos">BULL (Body)${bosPriceTxt}</span>` : d.bos === 'BEAR_BOS' ? `<span class="neg">BEAR (Body)${bosPriceTxt}</span>` : (d.wickSweep !== 'NONE' ? '<span style="color:var(--amber);">Wick Only (Invalid)</span>' : '<span style="color:var(--text-dim);">Belum ada</span>');
+          const freshList = (d.fvgs || []).filter(f => !f.mitigated);
+          const latestFVG = freshList.length ? freshList[freshList.length - 1] : null;
+          const fvgTxt = latestFVG
+            ? `<span class="${latestFVG.type === 'BULL' ? 'pos' : 'neg'}">${latestFVG.type}</span> ${fmtPrice(latestFVG.bottom)}–${fmtPrice(latestFVG.top)} <span style="color:var(--text-dim);">(${freshList.length} fresh)</span>`
+            : '<span style="color:var(--text-dim);">Belum ada</span>';
+          const obTxt = d.ob ? `${d.ob.type} OB <span class="mono" style="color:var(--text-muted);font-size:10.5px;">${fmtPrice(d.ob.bottom)}–${fmtPrice(d.ob.top)}</span>` : '<span style="color:var(--text-dim);">Belum ada</span>';
+          const statusTxt = d.bos !== 'NONE' && freshList.length > 0 ? '<span class="badge badge-blue">Valid</span>' : '<span class="badge badge-muted">Wait</span>';
           return `<tr>
             <td class="mono" style="font-weight:700;">${tf}</td>
             <td>${biasBadge}</td>
-            <td>${bosTxt}</td>
-            <td class="mono">${fvgTxt}</td>
-            <td>${obTxt}</td>
+            <td class="mono" style="font-size:11px;">${bosTxt}</td>
+            <td class="mono" style="font-size:11px;">${fvgTxt}</td>
+            <td style="font-size:11px;">${obTxt}</td>
             <td>${statusTxt}</td>
           </tr>`;
         }).join('');
@@ -1745,6 +1750,10 @@
             if (!f.mitigated) {
               ctx.strokeStyle = isBull ? 'rgba(0, 200, 150, 0.55)' : 'rgba(255, 77, 106, 0.55)';
               ctx.strokeRect(x1, Math.min(y1, y2), W - padR - x1, Math.max(2, Math.abs(y2 - y1)));
+              ctx.fillStyle = isBull ? '#00c896' : '#ff4d6a';
+              ctx.font = 'bold 9.5px ui-monospace, monospace';
+              ctx.fillText(`FVG ${f.type === 'BULL' ? 'B' : 'S'} ${fmtPrice(f.bottom)}–${fmtPrice(f.top)}`, x1 + 4, Math.min(y1, y2) + 10);
+              ctx.font = '10px ui-monospace, SFMono-Regular, monospace';
             }
           });
         }
@@ -1950,5 +1959,5 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70da31f497efe10',t:'MTc5ODQzMDIwNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70da31f497efe10',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70dce9689145199',t:'MTc5ODQzMTk4OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70dce9689145199',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
