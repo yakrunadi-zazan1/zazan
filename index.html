@@ -746,6 +746,7 @@
         <button class="btn" id="btnRefreshFiltered" title="Update ulang hanya token yang sedang difilter">
           &#8635; Refresh Filter
         </button>
+        <button class="btn btn-sm" id="btnInfo" title="Panduan strategi &amp; cara kerja" aria-label="Informasi strategi">&#8505; Info</button>
         <button class="btn btn-primary" id="btnScan">
           <span>&#9654;</span> Scan 50 Token
         </button>
@@ -1056,6 +1057,21 @@
     </div>
   </main>
 
+  <div id="infoModal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(5,8,14,0.78);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
+    <div style="background:var(--bg-elev);border:1px solid var(--border);border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,0.7);">
+      <div class="panel-header">
+        <div class="panel-title">&#8505; Strategi &amp; Cara Kerja — ZAZAN mugi Halal</div>
+        <button class="btn btn-sm" id="btnCloseInfo">&#10005; Tutup</button>
+      </div>
+      <div style="padding:14px 16px;font-size:12.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:10px;">
+        <div><strong style="color:var(--text);">1. Multi-TF Top-Down (1D → 4H → 1H → 15m → 5m)</strong><br/>1D &amp; 4H menentukan bias utama (<em>BULLISH / BEARISH / RANGE</em>). 1H &amp; 15m mencari konfirmasi struktur; 5m menjadi konfirmasi tambahan bila FVG belum muncul di 15m.</div>
+        <div><strong style="color:var(--text);">2. Syarat Entry Valid (BUY / SELL)</strong><br/>Wajib ada <strong>BOS dengan body close</strong> (wick saja tidak valid) + <strong>FVG Fresh</strong> (celah 3 candle belum termitigasi). Status <em>WATCH</em> = baru BOS, <em>WAIT</em> = belum ada BOS.</div>
+        <div><strong style="color:var(--text);">3. Entry, SL &amp; TP Statis</strong><br/><strong>Entry</strong> dikunci di close candle konfirmasi BOS. <strong>SL</strong> bisa dipilih <em>Ketat (OB / 8 Candle)</em> atau <em>Lebar (Swing 30)</em>. <strong>TP1</strong> di body 1H &amp; <strong>TP2</strong> di body 4H dengan <em>Variable R:R</em>.</div>
+        <div><strong style="color:var(--text);">4. Filter Kualitas Tinggi (A+)</strong><br/>Lencana <strong>A+</strong> hanya muncul bila: Sinyal valid (BUY/SELL) + <strong>PRO-TREND</strong> + <strong>Skor ≥ 75</strong> + <strong>R:R ≥ 1.0R</strong>.</div>
+        <div><strong style="color:var(--text);">5. Indikator Pendukung &amp; Backtest</strong><br/>Toggle <em>SMA 21/34/55/200</em>, <em>FibFans</em>, <em>Prem/Disc (EQ 0.5)</em>, dan <em>VM+/-</em> di atas grafik. Klik grafik untuk garis <strong>MANUAL</strong>. Gunakan <strong>▶ Jalankan Backtest</strong> (300 candle) + tombol <strong>Mundur/Maju</strong> untuk verifikasi sebelum entry.</div>
+      </div>
+    </div>
+  </div>
   <script>
     (() => {
       // ============================================================
@@ -2083,6 +2099,7 @@
             ctx.stroke();
           };
           drawSMA(21, '#00bcd4');
+          drawSMA(34, '#8bc34a');
           drawSMA(55, '#ff9800');
           drawSMA(200, '#e91e63');
         }
@@ -2500,7 +2517,7 @@
       runScan();
     })();
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71449ec6f61c390',t:'MTc5ODQ5OTk1NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71449ec6f61c390',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7147f036b91ce29',t:'MTc5ODUwMjEyOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7147f036b91ce29',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
  });
 
@@ -2528,6 +2545,8 @@ can();
 </body>
 </html>
 );
-  </script>
+  
+(function(){var b=document.getElementById('btnInfo'),c=document.getElementById('btnCloseInfo'),m=document.getElementById('infoModal');if(b&&m){b.addEventListener('click',function(){m.style.display='flex';});c.addEventListener('click',function(){m.style.display='none';});m.addEventListener('click',function(e){if(e.target===m)m.style.display='none';});}})();
+</script>
 </body>
 </html>
