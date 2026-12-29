@@ -746,6 +746,7 @@
         <button class="btn" id="btnRefreshFiltered" title="Update ulang hanya token yang sedang difilter">
           &#8635; Refresh Filter
         </button>
+        <button class="btn btn-sm" id="btnSettings" title="Pengaturan kedalaman candle &amp; backtest" aria-label="Pengaturan">&#9881; Pengaturan</button>
         <button class="btn btn-sm" id="btnInfo" title="Panduan strategi &amp; cara kerja" aria-label="Informasi strategi">&#8505; Info</button>
         <button class="btn btn-primary" id="btnScan">
           <span>&#9654;</span> Scan 50 Token
@@ -910,7 +911,7 @@
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <label class="toggle-lbl" style="font-size:11px;color:var(--text-muted);" title="Update chart token terpilih otomatis setiap 15 detik">
-                  <input type="checkbox" id="chkAutoRefresh" checked /> Live Chart (15d)
+                  <input type="checkbox" id="chkAutoRefresh" checked /> Live Chart <span id="chartDepthLabel" style="color:var(--text-dim);">(210 candle)</span>
                 </label>
                 <button class="btn btn-sm" id="btnRefreshChart" title="Update candle token ini sekarang">&#8635;</button>
                 <button class="btn btn-sm" id="btnClearManual" title="Hapus garis harga manual" style="display:none;">&#10005; Garis</button>
@@ -992,7 +993,7 @@
             <div id="btReplayBar" style="display:none;padding:8px 14px;border-bottom:1px solid var(--border);background:rgba(11,14,20,0.45);align-items:center;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-sm" id="btPrev">&#9664; Mundur</button>
               <button class="btn btn-sm" id="btNext">Maju &#9654;</button>
-              <input type="range" id="btSlider" min="30" max="300" value="300" style="flex:1;min-width:120px;accent-color:var(--green);" />
+              <input type="range" id="btSlider" min="30" max="1000" value="300" style="flex:1;min-width:120px;accent-color:var(--green);" />
               <span class="mono" id="btCursorLabel" style="font-size:11px;color:var(--text-muted);">Bar —</span>
               <button class="btn btn-sm" id="btResetLive" title="Kembali ke chart live">Live</button>
             </div>
@@ -1057,6 +1058,62 @@
     </div>
   </main>
 
+  <div id="settingsModal" style="display:none;position:fixed;inset:0;z-index:210;background:rgba(5,8,14,0.78);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
+    <div style="background:var(--bg-elev);border:1px solid var(--border);border-radius:14px;max-width:520px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,0.7);">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">&#9881; Pengaturan</div>
+          <div class="panel-sub">Kedalaman data historis &amp; biaya backtest</div>
+        </div>
+        <button class="btn btn-sm" id="btnCloseSettings">&#10005; Tutup</button>
+      </div>
+      <div style="padding:14px 16px;font-size:12.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <div style="color:var(--text);font-weight:600;margin-bottom:4px;">Kedalaman Candle Backtest</div>
+          <select id="setBtCandles" class="select" style="width:100%;">
+            <option value="300">300 candle (cepat)</option>
+            <option value="500">500 candle</option>
+            <option value="1000">1000 candle (maksimal)</option>
+          </select>
+          <div style="margin-top:4px;font-size:11px;color:var(--text-dim);">Jumlah candle historis yang ditarik untuk replay backtest. OKX &amp; Gate.io di-paginasi otomatis, jadi 1000 candle tetap terpenuhi.</div>
+        </div>
+        <div>
+          <div style="color:var(--text);font-weight:600;margin-bottom:4px;">Kedalaman Candle Chart &amp; Scan Ulang</div>
+          <select id="setChartCandles" class="select" style="width:100%;">
+            <option value="210">210 candle (standar, SMA 200 aman)</option>
+            <option value="300">300 candle</option>
+            <option value="500">500 candle</option>
+            <option value="1000">1000 candle</option>
+          </select>
+          <div style="margin-top:4px;font-size:11px;color:var(--text-dim);">Dipakai grafik live, refresh token, dan SMA 21/34/55/200. Semakin dalam, semakin lambat load.</div>
+        </div>
+        <div>
+          <div style="color:var(--text);font-weight:600;margin-bottom:4px;">Biaya / Fee per Trade (R)</div>
+          <select id="setBtFee" class="select" style="width:100%;">
+            <option value="0">0.00R (tanpa fee)</option>
+            <option value="0.04">0.04R (fee rendah)</option>
+            <option value="0.08">0.08R (standar spot)</option>
+            <option value="0.12">0.12R (futures agresif)</option>
+          </select>
+          <div style="margin-top:4px;font-size:11px;color:var(--text-dim);">Dikurangkan dari hasil setiap trade pada kolom R backtest agar Net Result realistis.</div>
+        </div>
+        <div>
+          <div style="color:var(--text);font-weight:600;margin-bottom:4px;">Minimal R:R untuk Entry</div>
+          <select id="setBtMinRR" class="select" style="width:100%;">
+            <option value="0.25">0.25R (longgar)</option>
+            <option value="0.5">0.50R (disarankan)</option>
+            <option value="1">1.00R (konservatif)</option>
+          </select>
+          <div style="margin-top:4px;font-size:11px;color:var(--text-dim);">Sinyal dengan R:R di bawah nilai ini dilewati oleh backtest.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnSettingsReset">&#8635; Reset Default</button>
+          <button class="btn btn-sm btn-primary" id="btnSettingsApply">&#10003; Simpan &amp; Terapkan</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-dim);">Disimpan otomatis di browser (localStorage), tetap ada setelah halaman ditutup.</div>
+      </div>
+    </div>
+  </div>
   <div id="infoModal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(5,8,14,0.78);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
     <div style="background:var(--bg-elev);border:1px solid var(--border);border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,0.7);">
       <div class="panel-header">
@@ -1068,7 +1125,7 @@
         <div><strong style="color:var(--text);">2. Syarat Entry Valid (BUY / SELL)</strong><br/>Wajib ada <strong>BOS dengan body close</strong> (wick saja tidak valid) + <strong>FVG Fresh</strong> (celah 3 candle belum termitigasi). Status <em>WATCH</em> = baru BOS, <em>WAIT</em> = belum ada BOS.</div>
         <div><strong style="color:var(--text);">3. Entry, SL &amp; TP Statis</strong><br/><strong>Entry</strong> dikunci di close candle konfirmasi BOS. <strong>SL</strong> bisa dipilih <em>Ketat (OB / 8 Candle)</em> atau <em>Lebar (Swing 30)</em>. <strong>TP1</strong> di body 1H &amp; <strong>TP2</strong> di body 4H dengan <em>Variable R:R</em>.</div>
         <div><strong style="color:var(--text);">4. Filter Kualitas Tinggi (A+)</strong><br/>Lencana <strong>A+</strong> hanya muncul bila: Sinyal valid (BUY/SELL) + <strong>PRO-TREND</strong> + <strong>Skor ≥ 75</strong> + <strong>R:R ≥ 1.0R</strong>.</div>
-        <div><strong style="color:var(--text);">5. Indikator Pendukung &amp; Backtest</strong><br/>Toggle <em>SMA 21/34/55/200</em>, <em>FibFans</em>, <em>Prem/Disc (EQ 0.5)</em>, dan <em>VM+/-</em> di atas grafik. Klik grafik untuk garis <strong>MANUAL</strong>. Gunakan <strong>▶ Jalankan Backtest</strong> (300 candle) + tombol <strong>Mundur/Maju</strong> untuk verifikasi sebelum entry.</div>
+        <div><strong style="color:var(--text);">5. Indikator Pendukung &amp; Backtest</strong><br/>Toggle <em>SMA 21/34/55/200</em>, <em>FibFans</em>, <em>Prem/Disc (EQ 0.5)</em>, dan <em>VM+/-</em> di atas grafik. Klik grafik untuk garis <strong>MANUAL</strong>. Gunakan <strong>▶ Jalankan Backtest</strong> (kedalaman candle diatur di <strong>⚙ Pengaturan</strong>, sampai 1000 candle) + tombol <strong>Mundur/Maju</strong> untuk verifikasi sebelum entry.</div>
       </div>
     </div>
   </div>
@@ -1085,8 +1142,21 @@
         sortKey: 'score',
         sortDir: 'desc',
         isScanning: false,
-        mode: 'demo'
+        settings: (() => {
+          const D = { btCandles: 300, chartCandles: 210, btFee: 0.08, btMinRR: 0.5, liveSec: 15 };
+          try { return Object.assign(D, JSON.parse(localStorage.getItem('zazan_settings_v1') || '{}')); }
+          catch (e) { return D; }
+        })()
       };
+
+      function saveSettings() {
+        try { localStorage.setItem('zazan_settings_v1', JSON.stringify(state.settings)); } catch (e) {}
+      }
+      // Kedalaman candle historis yang dipakai chart & scan ulang 1 token
+      function chartLimit() { return Math.min(1000, Math.max(60, Number(state.settings.chartCandles) || 210)); }
+      // Kedalaman candle historis yang dipakai backtest
+      function btLimit() { return Math.min(1000, Math.max(60, Number(state.settings.btCandles) || 300)); }
+      function feePct() { return Math.max(0, Math.min(2, Number(state.settings.btFee))); }
 
       const DOM = {
         exchangeSelect: document.getElementById('exchangeSelect'),
@@ -1411,7 +1481,8 @@
             rr = rr2 ?? rr1 ?? 0;
           }
         } else if (signal === 'SELL' || signal === 'WATCH_SELL') {
-          entry = price;
+          const bosTF = (m15.bos === 'BEAR_BOS' && m15.bosIdx >= 0) ? m15 : ((h1.bos === 'BEAR_BOS' && h1.bosIdx >= 0) ? h1 : null);
+          entry = bosTF ? bosTF.candles[bosTF.bosIdx].c : price;
           const slMode = (DOM.btSlMode && DOM.btSlMode.value) || 'tight';
           if (slMode === 'tight' && refTF.candles.length >= 8) {
             const rec = refTF.candles.slice(-8);
@@ -1487,13 +1558,29 @@
         }
       }
 
+      // OKX membatasi 300 candle / request -> paginasi otomatis (candles -> history-candles)
       async function fetchOKXCandles(instId, bar, limit = 60) {
-        const url = `https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${limit}`;
-        const json = await fetchWithTimeout(url, 8000);
-        const rows = json?.data || [];
-        return rows.reverse().map(r => ({
-          t: Number(r[0]), o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[5])
-        }));
+        const want = Math.max(1, Number(limit) || 60);
+        const raw = [];
+        let after = null, guard = 0;
+        while (raw.length < want && guard++ < 12) {
+          const size = Math.min(300, want - raw.length);
+          const ep = after === null ? 'candles' : 'history-candles';
+          let url = `https://www.okx.com/api/v5/market/${ep}?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${size}`;
+          if (after !== null) url += `&after=${after}`;
+          const json = await fetchWithTimeout(url, 8000);
+          const rows = json?.data || [];
+          if (!rows.length) break;
+          raw.push(...rows);
+          if (rows.length < size) break;
+          after = rows[rows.length - 1][0];
+        }
+        const dedup = new Map();
+        raw.forEach(r => dedup.set(String(r[0]), r));
+        return [...dedup.values()]
+          .sort((a, b) => Number(a[0]) - Number(b[0]))
+          .slice(-want)
+          .map(r => ({ t: Number(r[0]), o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[5]) }));
       }
 
       async function scanOKXLive() {
@@ -1556,12 +1643,31 @@
         if (state.filteredTokens.length) selectToken(state.filteredTokens[0].symbol);
       }
 
+      const GATE_IV_SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '8h': 28800, '1d': 86400, '7d': 604800 };
+
+      // Gate.io membatasi 1000 candle / request -> mundur bertahap pakai from/to
       async function fetchGateCandles(pair, interval, limit = 55) {
-        const url = `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${encodeURIComponent(pair)}&interval=${interval}&limit=${limit}`;
-        const rows = await fetchWithTimeout(url, 8000);
-        return (rows || []).map(r => ({
-          t: Number(r[0]) * 1000, v: Number(r[1]), c: Number(r[2]), h: Number(r[3]), l: Number(r[4]), o: Number(r[5])
-        }));
+        const want = Math.max(1, Number(limit) || 55);
+        const iv = GATE_IV_SEC[interval] || 3600;
+        const out = [];
+        let to = null, guard = 0;
+        while (out.length < want && guard++ < 12) {
+          const size = Math.min(1000, want - out.length);
+          const q = new URLSearchParams({ currency_pair: pair, interval, limit: String(size) });
+          if (to !== null) { q.set('to', String(to)); q.set('from', String(to - iv * size)); }
+          const rows = await fetchWithTimeout(`https://api.gateio.ws/api/v4/spot/candlesticks?${q.toString()}`, 8000);
+          const arr = rows || [];
+          if (!arr.length) break;
+          out.unshift(...arr);
+          if (arr.length < size || interval === '7d') break;
+          to = Number(arr[0][0]) - 1;
+        }
+        const seen = new Map();
+        out.forEach(r => seen.set(String(r[0]), r));
+        return [...seen.values()]
+          .sort((a, b) => Number(a[0]) - Number(b[0]))
+          .slice(-want)
+          .map(r => ({ t: Number(r[0]) * 1000, v: Number(r[1]), c: Number(r[2]), h: Number(r[3]), l: Number(r[4]), o: Number(r[5]) }));
       }
 
       async function scanGateLive() {
@@ -1622,11 +1728,27 @@
       }
 
       async function fetchGateFuturesCandles(contract, interval, limit = 55) {
-        const url = `https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=${encodeURIComponent(contract)}&interval=${interval}&limit=${limit}`;
-        const rows = await fetchWithTimeout(url, 8000);
-        return (rows || []).map(r => ({
-          t: Number(r.t) * 1000, v: Number(r.v), c: Number(r.c), h: Number(r.h), l: Number(r.l), o: Number(r.o)
-        }));
+        const want = Math.max(1, Number(limit) || 55);
+        const iv = GATE_IV_SEC[interval] || 3600;
+        const out = [];
+        let to = null, guard = 0;
+        while (out.length < want && guard++ < 12) {
+          const size = Math.min(2000, want - out.length);
+          const q = new URLSearchParams({ contract, interval, limit: String(size) });
+          if (to !== null) { q.set('to', String(to)); q.set('from', String(to - iv * size)); }
+          const rows = await fetchWithTimeout(`https://api.gateio.ws/api/v4/futures/usdt/candlesticks?${q.toString()}`, 8000);
+          const arr = rows || [];
+          if (!arr.length) break;
+          out.unshift(...arr);
+          if (arr.length < size) break;
+          to = Number(arr[0].t) - 1;
+        }
+        const seen = new Map();
+        out.forEach(r => seen.set(String(r.t), r));
+        return [...seen.values()]
+          .sort((a, b) => Number(a.t) - Number(b.t))
+          .slice(-want)
+          .map(r => ({ t: Number(r.t) * 1000, v: Number(r.v), c: Number(r.c), h: Number(r.h), l: Number(r.l), o: Number(r.o) }));
       }
 
       async function scanGateFuturesLive() {
@@ -2181,30 +2303,33 @@
         try {
           let c1D, c4H, c1H, c15, c5;
           if (source === 'okx') {
+            const lim = chartLimit();
             [c1D, c4H, c1H, c15, c5] = await Promise.all([
-              fetchOKXCandles(item.symbol, '1D', 210),
-              fetchOKXCandles(item.symbol, '4H', 210),
-              fetchOKXCandles(item.symbol, '1H', 210),
-              fetchOKXCandles(item.symbol, '15m', 210),
-              fetchOKXCandles(item.symbol, '5m', 210)
+              fetchOKXCandles(item.symbol, '1D', lim),
+              fetchOKXCandles(item.symbol, '4H', lim),
+              fetchOKXCandles(item.symbol, '1H', lim),
+              fetchOKXCandles(item.symbol, '15m', lim),
+              fetchOKXCandles(item.symbol, '5m', lim)
             ]);
           } else if (source === 'gate_futures') {
             const pair = item.rawPair || item.symbol.replace('-', '_');
+            const lim = chartLimit();
             [c1D, c4H, c1H, c15, c5] = await Promise.all([
-              fetchGateFuturesCandles(pair, '1d', 210),
-              fetchGateFuturesCandles(pair, '4h', 210),
-              fetchGateFuturesCandles(pair, '1h', 210),
-              fetchGateFuturesCandles(pair, '15m', 210),
-              fetchGateFuturesCandles(pair, '5m', 210)
+              fetchGateFuturesCandles(pair, '1d', lim),
+              fetchGateFuturesCandles(pair, '4h', lim),
+              fetchGateFuturesCandles(pair, '1h', lim),
+              fetchGateFuturesCandles(pair, '15m', lim),
+              fetchGateFuturesCandles(pair, '5m', lim)
             ]);
           } else {
             const pair = item.rawPair || item.symbol.replace('-', '_');
+            const lim = chartLimit();
             [c1D, c4H, c1H, c15, c5] = await Promise.all([
-              fetchGateCandles(pair, '1d', 210),
-              fetchGateCandles(pair, '4h', 210),
-              fetchGateCandles(pair, '1h', 210),
-              fetchGateCandles(pair, '15m', 210),
-              fetchGateCandles(pair, '5m', 210)
+              fetchGateCandles(pair, '1d', lim),
+              fetchGateCandles(pair, '4h', lim),
+              fetchGateCandles(pair, '1h', lim),
+              fetchGateCandles(pair, '15m', lim),
+              fetchGateCandles(pair, '5m', lim)
             ]);
           }
           const latestPrice = c5.length ? c5[c5.length - 1].c : (c15.length ? c15[c15.length - 1].c : item.price);
@@ -2217,6 +2342,8 @@
           });
           state.allTokens[idx] = updated;
           applyFiltersAndRender();
+          const depthLbl = document.getElementById('chartDepthLabel');
+          if (depthLbl) depthLbl.textContent = `(${chartLimit()} candle)`;
           if (state.selectedSymbol === symbol) selectToken(symbol);
           if (!silent) setStatus('live', `${source.toUpperCase()} Live · ${symbol.replace('-USDT','')} updated`);
         } catch (err) {
@@ -2253,21 +2380,22 @@
         const tf = state.selectedTF;
         const source = DOM.exchangeSelect.value;
         DOM.btnRunBacktest.disabled = true;
-        DOM.btSub.textContent = `Mengambil 300 candle historis ${token.symbol.replace('-', '/')} (${tf})...`;
+        const depth = btLimit();
+        DOM.btSub.textContent = `Mengambil ${depth} candle historis ${token.symbol.replace('-', '/')} (${tf})...`;
         DOM.btBody.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted);text-align:center;">Memuat data historis...</td></tr>`;
 
         let candles = [];
         try {
           if (source === 'okx') {
-            candles = await fetchOKXCandles(token.symbol, tf, 300);
+            candles = await fetchOKXCandles(token.symbol, tf, depth);
           } else if (source === 'gate_futures') {
             const pair = token.rawPair || token.symbol.replace('-', '_');
             const gateTf = tf.toLowerCase();
-            candles = await fetchGateFuturesCandles(pair, gateTf, 300);
+            candles = await fetchGateFuturesCandles(pair, gateTf, depth);
           } else {
             const pair = token.rawPair || token.symbol.replace('-', '_');
             const gateTf = tf.toLowerCase();
-            candles = await fetchGateCandles(pair, gateTf, 300);
+            candles = await fetchGateCandles(pair, gateTf, depth);
           }
         } catch (err) {
           candles = token.mtf[tf]?.candles || [];
@@ -2281,6 +2409,9 @@
         }
 
         const trades = [];
+        const slMode = (DOM.btSlMode && DOM.btSlMode.value) || 'tight';
+        const minRR = Math.max(0.05, Number(state.settings.btMinRR) || 0.5);
+        const feeR = feePct();
         let cooldownUntil = 0;
 
         for (let i = 26; i < candles.length - 1; i++) {
@@ -2293,7 +2424,20 @@
 
           const dir = isBull ? 'BUY' : 'SELL';
           const entry = candles[i].c;
-          const sl = isBull ? ana.swingLowWick : ana.swingHighWick;
+
+          // SL mengikuti #btSlMode persis seperti evaluasi live (OB / 8 candle vs swing)
+          let sl = null;
+          if (slMode === 'tight' && i >= 7) {
+            const rec = candles.slice(i - 7, i + 1);
+            const recLow = Math.min(...rec.map(c => c.l));
+            const recHigh = Math.max(...rec.map(c => c.h));
+            sl = isBull
+              ? ((ana.ob && ana.ob.type === 'BULL' && ana.ob.bottom < entry) ? Math.min(ana.ob.bottom, recLow) : recLow)
+              : ((ana.ob && ana.ob.type === 'BEAR' && ana.ob.top > entry) ? Math.max(ana.ob.top, recHigh) : recHigh);
+          } else {
+            sl = isBull ? ana.swingLowWick : ana.swingHighWick;
+          }
+          if (sl === null || !isFinite(sl)) continue;
           const risk = isBull ? (entry - sl) : (sl - entry);
           if (risk <= 0) continue;
 
@@ -2301,7 +2445,7 @@
           let tp = isBull ? ana.swingHighBody : ana.swingLowBody;
           if (!tp || (isBull && tp <= entry) || (!isBull && tp >= entry)) continue;
           const rr = (isBull ? (tp - entry) : (entry - tp)) / risk;
-          if (rr < 0.25) continue;
+          if (rr < minRR) continue;
 
           let outcome = 'OPEN', rRes = 0, exitIdx = candles.length - 1;
           for (let j = i + 1; j < candles.length; j++) {
@@ -2314,7 +2458,10 @@
               if (c.l <= tp) { outcome = 'WIN'; rRes = rr; exitIdx = j; break; }
             }
           }
-          trades.push({ num: trades.length + 1, dir, entry, sl, tp, rr, outcome, rRes, entryIdx: i, exitIdx });
+          // Fee dikurangkan dari hasil R (menang maupun kalah) agar Net Result realistis
+          if (outcome === 'WIN') rRes = Math.max(0, rRes - feeR);
+          else if (outcome === 'LOSS') rRes = rRes - feeR;
+          trades.push({ num: trades.length + 1, dir, entry, sl, tp, rr, outcome, rRes, entryIdx: i, exitIdx, fee: feeR });
           cooldownUntil = exitIdx + 1;
         }
 
@@ -2332,7 +2479,7 @@
         const winRate = closed.length ? Math.round((wins / closed.length) * 100) : 0;
         const netR = closed.reduce((s, t) => s + t.rRes, 0);
 
-        DOM.btSub.textContent = `${token.symbol.replace('-', '/')} · TF ${tf} · ${candles.length} candle (BOS Body + FVG Fresh)`;
+        DOM.btSub.textContent = `${token.symbol.replace('-', '/')} · TF ${tf} · ${candles.length} candle · SL ${slMode === 'tight' ? 'Ketat' : 'Lebar'} · fee ${feeR.toFixed(2)}R · min ${minRR.toFixed(2)}R`;
         DOM.btTotal.textContent = trades.length;
         DOM.btWinRate.textContent = closed.length ? `${winRate}%` : '—';
         DOM.btWL.textContent = `${wins}W / ${losses}L`;
@@ -2348,7 +2495,7 @@
           const outBadge = t.outcome === 'WIN'
             ? `<span class="badge badge-green">WIN +${t.rRes.toFixed(2)}R</span>`
             : t.outcome === 'LOSS'
-              ? '<span class="badge badge-red">LOSS -1.00R</span>'
+              ? `<span class="badge badge-red">LOSS -${(1 + (t.fee || 0)).toFixed(2)}R</span>`
               : '<span class="badge badge-muted">OPEN</span>';
           return `<tr class="bt-trade-row" data-exit="${t.exitIdx}" style="cursor:pointer;" title="Klik untuk lompat ke trade ini di grafik">
             <td class="mono">${t.num}</td>
@@ -2527,7 +2674,60 @@
         m.addEventListener('click', (e) => { if (e.target === m) m.style.display = 'none'; });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') m.style.display = 'none'; });
       })();
+
+      // ===== Modal Pengaturan (kedalaman candle & biaya backtest) =====
+      (function () {
+        const btnOpen = document.getElementById('btnSettings');
+        const modal = document.getElementById('settingsModal');
+        const btnClose = document.getElementById('btnCloseSettings');
+        const btnApply = document.getElementById('btnSettingsApply');
+        const btnReset = document.getElementById('btnSettingsReset');
+        const selBt = document.getElementById('setBtCandles');
+        const selChart = document.getElementById('setChartCandles');
+        const selFee = document.getElementById('setBtFee');
+        const selRR = document.getElementById('setBtMinRR');
+        if (!btnOpen || !modal) return;
+
+        const DEFAULTS = { btCandles: 300, chartCandles: 210, btFee: 0.08, btMinRR: 0.5 };
+
+        function syncControls() {
+          const s = state.settings;
+          if (selBt) selBt.value = String(s.btCandles);
+          if (selChart) selChart.value = String(s.chartCandles);
+          if (selFee) selFee.value = String(s.btFee);
+          if (selRR) selRR.value = String(s.btMinRR);
+        }
+        function openModal() { syncControls(); modal.style.display = 'flex'; }
+        function closeModal() { modal.style.display = 'none'; }
+
+        function applySettings() {
+          state.settings.btCandles = Number(selBt && selBt.value) || DEFAULTS.btCandles;
+          state.settings.chartCandles = Number(selChart && selChart.value) || DEFAULTS.chartCandles;
+          state.settings.btFee = Number(selFee && selFee.value);
+          if (!isFinite(state.settings.btFee)) state.settings.btFee = DEFAULTS.btFee;
+          state.settings.btMinRR = Number(selRR && selRR.value) || DEFAULTS.btMinRR;
+          saveSettings();
+          closeModal();
+          setStatus('live', `Pengaturan disimpan · backtest ${state.settings.btCandles} candle · chart ${state.settings.chartCandles} candle`);
+          // Muat ulang token terpilih agar kedalaman chart / SMA langsung ikut
+          if (state.selectedSymbol) refreshSingleToken(state.selectedSymbol, true);
+          if (state.btReplay) DOM.btSub.textContent += ' · klik Jalankan Backtest untuk kedalaman baru';
+        }
+
+        btnOpen.addEventListener('click', openModal);
+        if (btnClose) btnClose.addEventListener('click', closeModal);
+        if (btnApply) btnApply.addEventListener('click', applySettings);
+        if (btnReset) btnReset.addEventListener('click', () => {
+          Object.assign(state.settings, DEFAULTS);
+          syncControls();
+          saveSettings();
+        });
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+        syncControls();
+      })();
     })();
     </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7149acc7d1efbad',t:'MTc5ODUwMzI2Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7149acc7d1efbad',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a714c2e5abca3d87',t:'MTc5ODUwNDkwOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a714c2e5abca3d87',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
