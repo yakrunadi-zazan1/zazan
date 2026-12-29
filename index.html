@@ -910,6 +910,16 @@
                 <button class="btn-tab" data-tf="5m">5m</button>
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <select class="select" id="chartShowSelect" style="width:auto;padding:4px 8px;font-size:11px;" title="Jumlah candle yang ditampilkan di grafik (data historis tetap penuh)">
+                  <option value="0" selected>Tampilkan: Auto</option>
+                  <option value="50">50 candle</option>
+                  <option value="100">100 candle</option>
+                  <option value="150">150 candle</option>
+                  <option value="200">200 candle</option>
+                  <option value="300">300 candle</option>
+                  <option value="500">500 candle</option>
+                  <option value="2000">Semua candle</option>
+                </select>
                 <label class="toggle-lbl" style="font-size:11px;color:var(--text-muted);" title="Update chart token terpilih otomatis setiap 15 detik">
                   <input type="checkbox" id="chkAutoRefresh" checked /> Live Chart <span id="chartDepthLabel" style="color:var(--text-dim);">(210 candle)</span>
                 </label>
@@ -1088,6 +1098,20 @@
           <div style="margin-top:4px;font-size:11px;color:var(--text-dim);">Dipakai grafik live, refresh token, dan SMA 21/34/55/200. Semakin dalam, semakin lambat load.</div>
         </div>
         <div>
+          <div style="color:var(--text);font-weight:600;margin-bottom:4px;">Candle Ditampilkan di Grafik</div>
+          <select id="setChartShow" class="select" style="width:100%;">
+            <option value="0">Auto (pas lebar grafik)</option>
+            <option value="50">50 candle</option>
+            <option value="100">100 candle</option>
+            <option value="150">150 candle</option>
+            <option value="200">200 candle</option>
+            <option value="300">300 candle</option>
+            <option value="500">500 candle</option>
+            <option value="2000">Semua candle</option>
+          </select>
+          <div style="margin-top:4px;font-size:11px;color:var(--text-dim);">Hanya lebar tampilan yang berubah — data tetap ditarik penuh (SMA 200, OB, FVG tetap akurat). Bisa juga scroll untuk zoom &amp; drag untuk geser.</div>
+        </div>
+        <div>
           <div style="color:var(--text);font-weight:600;margin-bottom:4px;">Biaya / Fee per Trade (R)</div>
           <select id="setBtFee" class="select" style="width:100%;">
             <option value="0">0.00R (tanpa fee)</option>
@@ -1125,7 +1149,7 @@
         <div><strong style="color:var(--text);">2. Syarat Entry Valid (BUY / SELL)</strong><br/>Wajib ada <strong>BOS dengan body close</strong> (wick saja tidak valid) + <strong>FVG Fresh</strong> (celah 3 candle belum termitigasi). Status <em>WATCH</em> = baru BOS, <em>WAIT</em> = belum ada BOS.</div>
         <div><strong style="color:var(--text);">3. Entry, SL &amp; TP Statis</strong><br/><strong>Entry</strong> dikunci di close candle konfirmasi BOS. <strong>SL</strong> bisa dipilih <em>Ketat (OB / 8 Candle)</em> atau <em>Lebar (Swing 30)</em>. <strong>TP1</strong> di body 1H &amp; <strong>TP2</strong> di body 4H dengan <em>Variable R:R</em>.</div>
         <div><strong style="color:var(--text);">4. Filter Kualitas Tinggi (A+)</strong><br/>Lencana <strong>A+</strong> hanya muncul bila: Sinyal valid (BUY/SELL) + <strong>PRO-TREND</strong> + <strong>Skor ≥ 75</strong> + <strong>R:R ≥ 1.0R</strong>.</div>
-        <div><strong style="color:var(--text);">5. Indikator Pendukung &amp; Backtest</strong><br/>Toggle <em>SMA 21/34/55/200</em>, <em>FibFans</em>, <em>Prem/Disc (EQ 0.5)</em>, dan <em>VM+/-</em> di atas grafik. Klik grafik untuk garis <strong>MANUAL</strong>. Gunakan <strong>▶ Jalankan Backtest</strong> (kedalaman candle diatur di <strong>⚙ Pengaturan</strong>, sampai 1000 candle) + tombol <strong>Mundur/Maju</strong> untuk verifikasi sebelum entry.</div>
+        <div><strong style="color:var(--text);">5. Indikator Pendukung &amp; Backtest</strong><br/>Toggle <em>SMA 21/34/55/200</em>, <em>FibFans</em>, <em>Prem/Disc (EQ 0.5)</em>, dan <em>VM+/-</em> di atas grafik. Klik grafik untuk garis <strong>MANUAL</strong>. Jumlah candle yang <em>ditampilkan</em> bisa diatur di <strong>Tampilkan: Auto/50–500</strong> atau lewat <strong>scroll (zoom)</strong>, <strong>drag (geser)</strong>, dan <strong>dobel klik</strong> untuk kembali ke candle terbaru. Kedalaman data historis diatur di <strong>⚙ Pengaturan</strong> (sampai 1000 candle). Gunakan <strong>▶ Jalankan Backtest</strong> + tombol <strong>Mundur/Maju</strong> untuk verifikasi sebelum entry.</div>
       </div>
     </div>
   </div>
@@ -1143,7 +1167,7 @@
         sortDir: 'desc',
         isScanning: false,
         settings: (() => {
-          const D = { btCandles: 300, chartCandles: 210, btFee: 0.08, btMinRR: 0.5, liveSec: 15 };
+          const D = { btCandles: 300, chartCandles: 210, btFee: 0.08, btMinRR: 0.5, liveSec: 15, chartShow: 0 };
           try { return Object.assign(D, JSON.parse(localStorage.getItem('zazan_settings_v1') || '{}')); }
           catch (e) { return D; }
         })()
@@ -1223,6 +1247,7 @@
         chkVM: document.getElementById('chkVM'),
         btnExpandChart: document.getElementById('btnExpandChart'),
         btnClearManual: document.getElementById('btnClearManual'),
+        chartShowSelect: document.getElementById('chartShowSelect'),
         canvas: document.getElementById('priceChart'),
         tooltip: document.getElementById('chartTooltip')
       };
@@ -1929,6 +1954,17 @@
         });
       }
 
+      function updateChartDepthLabel() {
+        const el = document.getElementById('chartDepthLabel');
+        if (!el) return;
+        const tot = chartMeta ? chartMeta.total : chartLimit();
+        const shown = chartMeta ? chartMeta.n : 0;
+        const back = chartMeta ? (chartMeta.total - chartMeta.endIdx) : 0;
+        el.textContent = shown
+          ? `(${tot} candle · tampil ${shown}${back > 0 ? ` · mundur ${back}` : ''})`
+          : `(${tot} candle)`;
+      }
+
       function selectToken(symbol) {
         const token = state.allTokens.find(t => t.symbol === symbol);
         if (!token) return;
@@ -2000,8 +2036,8 @@
       function drawChart(token, tf, hoverIdx = -1) {
         if (!token) return;
         const tfData = token.mtf[tf];
-        const candles = tfData.candles;
-        if (!candles || !candles.length) return;
+        const allCandles = tfData.candles;
+        if (!allCandles || !allCandles.length) return;
 
         const canvas = DOM.canvas;
         const rect = canvas.parentElement.getBoundingClientRect();
@@ -2016,6 +2052,20 @@
         const padL = 8, padR = 72, padT = 26, padB = 24;
         const plotW = W - padL - padR;
         const plotH = H - padT - padB;
+
+        if (chartMeta && (chartMeta.token?.symbol !== token.symbol || chartMeta.tf !== tf)) state.chartPan = 0;
+        // ---- VIEWPORT: berapa candle yang DITAMPILKAN (zoom) ----
+        // Data historis tetap penuh (untuk SMA 200, OB, FVG), yang diubah hanya lebar tampilan.
+        const total = allCandles.length;
+        const pxPerCandle = 8;                                   // lebar nyaman per candle (mode Auto)
+        const autoShow = Math.max(30, Math.floor(plotW / pxPerCandle));
+        const wantShow = Number(state.settings.chartShow) > 0 ? Number(state.settings.chartShow) : autoShow;
+        const showN = Math.min(total, Math.max(15, Math.floor(wantShow)));
+        const pan = Math.max(0, Math.min(Math.max(0, total - showN), Number(state.chartPan) || 0));
+        const endIdx = total - pan;                              // eksklusif
+        const startIdx = Math.max(0, endIdx - showN);
+        const candles = allCandles.slice(startIdx, endIdx);
+        const vIdx = i => i - startIdx;                          // index penuh -> index tampil
 
         // Price range
         let minP = Infinity, maxP = -Infinity;
@@ -2036,7 +2086,8 @@
         const xOf = i => padL + i * stepX + stepX / 2;
         const bodyW = Math.max(2, stepX * 0.62);
 
-        chartMeta = { candles, padL, padT, plotW, plotH, stepX, n, minP, maxP, token, tf };
+        chartMeta = { candles, allCandles, total, startIdx, endIdx, padL, padT, plotW, plotH, stepX, n, minP, maxP, token, tf };
+        updateChartDepthLabel();
 
         // Background
         ctx.fillStyle = '#0a0d13';
@@ -2107,7 +2158,7 @@
         if (DOM.chkOB.checked && tfData.ob) {
           const ob = tfData.ob;
           const y1 = yOf(ob.top), y2 = yOf(ob.bottom);
-          const x1 = xOf(Math.max(0, ob.idx));
+          const x1 = xOf(Math.max(0, vIdx(ob.idx)));
           ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
           ctx.strokeStyle = 'rgba(59, 130, 246, 0.6)';
           ctx.fillRect(x1, Math.min(y1, y2), W - padR - x1, Math.max(2, Math.abs(y2 - y1)));
@@ -2120,7 +2171,7 @@
         if (DOM.chkFVG.checked && tfData.fvgs) {
           tfData.fvgs.forEach(f => {
             const y1 = yOf(f.top), y2 = yOf(f.bottom);
-            const x1 = xOf(Math.max(0, f.idx));
+            const x1 = xOf(Math.max(0, vIdx(f.idx)));
             const isBull = f.type === 'BULL';
             const alpha = f.mitigated ? 0.06 : 0.18;
             ctx.fillStyle = isBull ? `rgba(0, 200, 150, ${alpha})` : `rgba(255, 77, 106, ${alpha})`;
@@ -2203,19 +2254,29 @@
           drawLvl(token.tp2, 'TP2', '#f5b942');
         }
 
-        // SMA 21 / 55 / 200
+        // SMA 21 / 34 / 55 / 200 (dihitung dari SELURUH history, digambar pada area yang tampil)
         if (DOM.chkSMA && DOM.chkSMA.checked) {
+          const smaOf = (len) => {
+            const out = new Array(total).fill(null);
+            if (total < len) return out;
+            let sum = 0;
+            for (let i = 0; i < total; i++) {
+              sum += allCandles[i].c;
+              if (i >= len) sum -= allCandles[i - len].c;
+              if (i >= len - 1) out[i] = sum / len;
+            }
+            return out;
+          };
           const drawSMA = (len, col) => {
-            if (n < len) return;
+            const arr = smaOf(len);
             ctx.strokeStyle = col;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
             let started = false;
-            for (let i = len - 1; i < n; i++) {
-              let s = 0;
-              for (let j = i - len + 1; j <= i; j++) s += candles[j].c;
-              const avg = s / len;
-              const x = xOf(i), y = yOf(avg);
+            for (let i = startIdx; i < endIdx; i++) {
+              const avg = arr[i];
+              if (avg == null) { started = false; continue; }
+              const x = xOf(vIdx(i)), y = yOf(avg);
               if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
             }
             ctx.stroke();
@@ -2227,15 +2288,15 @@
         }
 
         // Volume Momentum markers (VM+ / VM-)
-        if (DOM.chkVM && DOM.chkVM.checked && n > 20) {
-          for (let i = 20; i < n; i++) {
+        if (DOM.chkVM && DOM.chkVM.checked && total > 20) {
+          for (let i = Math.max(20, startIdx); i < endIdx; i++) {
             let vSum = 0;
-            for (let j = i - 20; j < i; j++) vSum += candles[j].v;
+            for (let j = i - 20; j < i; j++) vSum += allCandles[j].v;
             const vAvg = vSum / 20;
-            const c = candles[i];
+            const c = allCandles[i];
             if (vAvg > 0 && c.v >= vAvg * 1.5 && i >= 5) {
-              const roc = c.c - candles[i - 5].c;
-              const x = xOf(i);
+              const roc = c.c - allCandles[i - 5].c;
+              const x = xOf(vIdx(i));
               if (c.c > c.o && roc > 0) {
                 ctx.fillStyle = '#00e676';
                 ctx.font = 'bold 9px sans-serif';
@@ -2253,7 +2314,7 @@
         // Manual click price line (for custom SL/TP inspection)
         if (state.manualLinePrice != null && state.manualLinePrice >= minP && state.manualLinePrice <= maxP) {
           const y = yOf(state.manualLinePrice);
-          const pctDiff = ((state.manualLinePrice - candles[n - 1].c) / candles[n - 1].c) * 100;
+          const pctDiff = ((state.manualLinePrice - allCandles[total - 1].c) / allCandles[total - 1].c) * 100;
           ctx.save();
           ctx.setLineDash([6, 3]);
           ctx.strokeStyle = '#c084fc';
@@ -2287,7 +2348,7 @@
           const c = candles[hoverIdx];
           DOM.tooltip.innerHTML = `<span><strong>${tf}</strong></span><span>O:${fmtPrice(c.o)}</span><span>H:${fmtPrice(c.h)}</span><span>L:${fmtPrice(c.l)}</span><span class="${c.c >= c.o ? 'pos' : 'neg'}">C:${fmtPrice(c.c)}</span>`;
         } else {
-          const c = candles[n - 1];
+          const c = allCandles[total - 1];
           DOM.tooltip.innerHTML = `<span><strong>${tf}</strong> Last</span><span>O:${fmtPrice(c.o)}</span><span>H:${fmtPrice(c.h)}</span><span>L:${fmtPrice(c.l)}</span><span class="${c.c >= c.o ? 'pos' : 'neg'}">C:${fmtPrice(c.c)}</span>`;
         }
       }
@@ -2624,9 +2685,68 @@
         }, 50);
       });
 
+      // ===== Zoom (scroll) & geser (drag) tampilan grafik =====
+      let lastDragTs = 0;
+      function applyChartView(show, panTo) {
+        const token = state.allTokens.find(t => t.symbol === state.selectedSymbol);
+        const tot = token?.mtf?.[state.selectedTF]?.candles?.length || 0;
+        if (show != null) {
+          if (Number(show) === 0) {
+            state.settings.chartShow = 0;                 // Auto: pas lebar grafik
+          } else {
+            const maxShow = Math.max(15, tot || 2000);
+            state.settings.chartShow = Math.max(15, Math.min(maxShow, Math.round(show)));
+          }
+          saveSettings();
+        }
+        if (panTo != null) state.chartPan = Math.max(0, Math.round(panTo));
+        if (DOM.chartShowSelect) DOM.chartShowSelect.value = String(state.settings.chartShow || 0);
+        const sel = document.getElementById('setChartShow');
+        if (sel) sel.value = String(state.settings.chartShow || 0);
+        if (token) drawChart(token, state.selectedTF);
+      }
+      if (DOM.chartShowSelect) {
+        DOM.chartShowSelect.value = String(state.settings.chartShow || 0);
+        DOM.chartShowSelect.addEventListener('change', () => {
+          const v = Number(DOM.chartShowSelect.value) || 0;
+          state.chartPan = 0;
+          applyChartView(v === 0 ? 0 : v, 0);
+        });
+      }
+      DOM.canvas.addEventListener('wheel', e => {
+        if (!chartMeta) return;
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 1.3 : 0.77;   // scroll ke bawah = zoom out
+        const next = Math.max(15, Math.min(chartMeta.total, Math.round(chartMeta.n * factor)));
+        applyChartView(next, chartMeta.total - chartMeta.endIdx);
+      }, { passive: false });
+
+      let dragState = null;
+      DOM.canvas.addEventListener('mousedown', e => {
+        if (!chartMeta || e.button !== 0) return;
+        dragState = { x: e.clientX, pan: Number(state.chartPan) || 0, moved: false, stepX: chartMeta.stepX };
+      });
+      window.addEventListener('mousemove', e => {
+        if (!dragState || !chartMeta) return;
+        const dx = e.clientX - dragState.x;
+        if (Math.abs(dx) > 3) dragState.moved = true;
+        if (!dragState.moved) return;
+        lastDragTs = Date.now();
+        const dCandles = Math.round(dx / Math.max(0.4, dragState.stepX));
+        state.chartPan = Math.max(0, Math.min(Math.max(0, chartMeta.total - chartMeta.n), dragState.pan + dCandles));
+        const token = state.allTokens.find(t => t.symbol === state.selectedSymbol);
+        if (token) drawChart(token, state.selectedTF);
+      });
+      window.addEventListener('mouseup', () => { dragState = null; });
+
+      // Dobel klik = kembali ke candle terbaru
+      DOM.canvas.addEventListener('dblclick', () => { state.chartPan = 0; applyChartView(null, 0); });
+
       // Click anywhere on chart to place a manual SL/TP reference line
       DOM.canvas.addEventListener('click', e => {
         if (!chartMeta) return;
+        if (Date.now() - lastDragTs < 250) return;   // abaikan klik setelah geser
+        if (dragState && dragState.moved) return;
         const rect = DOM.canvas.getBoundingClientRect();
         const y = e.clientY - rect.top;
         if (y < chartMeta.padT || y > chartMeta.padT + chartMeta.plotH) return;
@@ -2686,9 +2806,10 @@
         const selChart = document.getElementById('setChartCandles');
         const selFee = document.getElementById('setBtFee');
         const selRR = document.getElementById('setBtMinRR');
+        const selShow = document.getElementById('setChartShow');
         if (!btnOpen || !modal) return;
 
-        const DEFAULTS = { btCandles: 300, chartCandles: 210, btFee: 0.08, btMinRR: 0.5 };
+        const DEFAULTS = { btCandles: 300, chartCandles: 210, btFee: 0.08, btMinRR: 0.5, chartShow: 0 };
 
         function syncControls() {
           const s = state.settings;
@@ -2696,6 +2817,7 @@
           if (selChart) selChart.value = String(s.chartCandles);
           if (selFee) selFee.value = String(s.btFee);
           if (selRR) selRR.value = String(s.btMinRR);
+          if (selShow) selShow.value = String(s.chartShow || 0);
         }
         function openModal() { syncControls(); modal.style.display = 'flex'; }
         function closeModal() { modal.style.display = 'none'; }
@@ -2706,7 +2828,10 @@
           state.settings.btFee = Number(selFee && selFee.value);
           if (!isFinite(state.settings.btFee)) state.settings.btFee = DEFAULTS.btFee;
           state.settings.btMinRR = Number(selRR && selRR.value) || DEFAULTS.btMinRR;
+          state.settings.chartShow = Number(selShow && selShow.value) || 0;
+          state.chartPan = 0;
           saveSettings();
+          if (DOM.chartShowSelect) DOM.chartShowSelect.value = String(state.settings.chartShow);
           closeModal();
           setStatus('live', `Pengaturan disimpan · backtest ${state.settings.btCandles} candle · chart ${state.settings.chartCandles} candle`);
           // Muat ulang token terpilih agar kedalaman chart / SMA langsung ikut
@@ -2729,5 +2854,5 @@
       })();
     })();
     </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a714c2e5abca3d87',t:'MTc5ODUwNDkwOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a714c2e5abca3d87',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a715cd37095efdaf',t:'MTc5ODUxNTgxOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a715cd37095efdaf',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
